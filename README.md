@@ -74,6 +74,8 @@ download them there and choose their folder in the setup (Display tab). Without 
 
 When you update to a new version, keep your own `launcher_settings.ini` and `tables.csv`.
 
+> **Windows SmartScreen:** on the first start Windows may show *“Windows protected your PC”*, because the exe is new and not signed.
+> This is normal for small open-source tools. Click **More info → Run anyway**. The complete source code is in this repository.
 ### tables.csv
 
 One line per table, separated by semicolons. `Filename` is the `.vpx` file in your tables folder, `Stars` is 0–5

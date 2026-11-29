@@ -1,0 +1,11 @@
+# Godot
+.godot/
+/android/
+/build/
+
+# Personal files that the launcher writes or that hold your own data
+tables.csv
+relaunch.log
+focus_debug.log
+missing_previews.txt
+VPX VR Launcher Setup.lnk

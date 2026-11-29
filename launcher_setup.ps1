@@ -1,0 +1,1479 @@
+﻿# VPX VR Launcher - Setup
+# Settings window for launcher_settings.ini. Start it with Setup.bat.
+# Must sit in the same folder as launcher_settings.ini, tables.csv and VPX_VR_Launcher.exe.
+# This file is saved as UTF-8 with BOM so Windows PowerShell 5.1 reads the umlauts and stars correctly.
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+[System.Windows.Forms.Application]::EnableVisualStyles()
+
+$Root        = $PSScriptRoot
+$IniPath     = Join-Path $Root 'launcher_settings.ini'
+$CsvPath     = Join-Path $Root 'tables.csv'
+$LauncherExe = Join-Path $Root 'VPX_VR_Launcher.exe'
+$Utf8NoBom   = New-Object System.Text.UTF8Encoding($false)
+$ImageExts   = @('.png', '.jpg', '.jpeg', '.webp')   # order = priority, same as the launcher
+$VideoExts   = @('.ogv')                              # the launcher plays only Ogg Theora
+$OtherVideoExts = @('.mp4', '.m4v', '.mov', '.mkv', '.avi', '.webm')   # found -> hint to convert
+
+# ---------------------------------------------------------------------------
+# Texts (the window follows the launcher language: deutsch.ini -> German)
+# ---------------------------------------------------------------------------
+$Texts = @{
+  en = @{
+    title          = 'VPX VR Launcher - Setup'
+    tab_start      = 'Getting started'
+    tab_paths      = 'Paths'
+    tab_display    = 'Display'
+    tab_filters    = 'Filters'
+    intro          = "This tool edits the settings of the VPX VR Launcher (launcher_settings.ini). Changes are saved immediately; the launcher reads them on its next start. Follow the steps below."
+    s1_title       = '1. Set the VPX program'
+    s1_ok          = 'Found: {0}'
+    s1_bad         = 'VPinballX_BGFX64.exe not found. Set it on the Paths tab.'
+    s2_title       = '2. Tables'
+    s2_ok          = '{0} tables in tables.csv, all found in the tables folder.'
+    s2_some        = '{0} tables in tables.csv. {1} of them are not in the tables folder (they will not start).'
+    s2_nocsv       = 'tables.csv not found next to the launcher.'
+    s2_nofolder    = 'Tables folder not found. Set it on the Paths tab.'
+    s3_title       = '3. Preview pictures and videos'
+    s3_text        = '{0} of {1} tables have a picture or video ({2} pictures, {3} videos).'
+    s3_btn         = 'Show tables without preview'
+    s4_title       = '4. Filters'
+    s4_text        = '{0} filters. Add, change and sort them on the Filters tab.'
+    s4_btn         = 'Edit filters...'
+    s5_title       = '5. Start the launcher'
+    s5_text        = 'Starts VPX_VR_Launcher.exe with the saved settings.'
+    s5_missing     = 'VPX_VR_Launcher.exe is not in this folder (e.g. while working in the Godot project).'
+    s5_btn         = 'Start launcher'
+    btn_paths      = 'Set paths...'
+    p_vpx          = 'VPX program (VPinballX_BGFX64.exe)'
+    p_tables       = 'Tables folder (.vpx files)'
+    p_same         = 'The pictures and videos are in the tables folder'
+    p_pics         = 'Pictures and videos folder'
+    p_hint         = "Pictures: portrait 2:3 (.png, .jpg, .jpeg or .webp). Videos: Ogg Theora (.ogv).`r`nSame name as the table, both in the same folder:`r`n    Barracora (Williams 1981) v3.0.1.vpx`r`n    Barracora (Williams 1981) v3.0.1.png`r`n    Barracora (Williams 1981) v3.0.1.ogv`r`n`r`nThe table list comes from tables.csv next to the launcher."
+    p_pick_exe     = 'Select VPinballX_BGFX64.exe'
+    p_args         = 'VPX start options (the table is added at the end)'
+    p_args_hint    = 'Default: -minimized -play. -minimized makes VPX quit when you leave the table.'
+    p_close        = 'Close VPX if it stays open in its editor after the table'
+    p_helpers      = 'Helper programs to end after the table (comma separated, e.g. PinUP, B2S)'
+    d_lang         = 'Language'
+    d_rows         = 'Visible rows in the list'
+    d_endless      = 'Table list: endless scrolling (wraps around like a wheel)'
+    d_endless_f    = 'Filter list: endless scrolling (after the last filter comes the first)'
+    d_preview      = 'Preview picture'
+    d_right        = 'Right of the list'
+    d_left         = 'Left of the list'
+    d_off          = 'Off'
+    d_angle        = 'Preview angle (degrees)'
+    d_angle_hint   = 'How far the preview panel is turned towards you (0 = flat, 25 = default).'
+    d_world        = 'World around the launcher'
+    d_world_sponge = 'Menger sponge (fractal)'
+    d_world_plain  = 'Plain sky'
+    d_world_cab    = 'Flying cabinets (needs a strong graphics card)'
+    d_cab_folder   = 'Cabinet textures for "Flying cabinets" (1024 x 1024, layout like in Basti''s launcher)'
+    d_cab_count    = 'Number of flying cabinets (1-28)'
+    d_cab_size     = 'Size of the flying cabinets (1 = small, 3 = default)'
+    d_scale        = 'Size of this setup window'
+    d_psize        = 'Preview size in the launcher'
+    d_rep_shift    = 'Hold Shift: next table every ... seconds'
+    d_rep_ctrl     = 'Hold Ctrl: next letter every ... seconds'
+    d_rep_delay    = 'Hold this long before repeating starts (s)'
+    d_rep_hint     = '0 = no repeat. Example: 0.3 s = about 3 tables per second.'
+    d_vfocus       = 'Keep the focus on VPX for the first ... seconds'
+    d_vfocus_hint  = 'If another window (B2S, PinUP, desktop) takes the focus, VPX gets it back. 0 = off.'
+    d_psize_items  = 'Normal (100%)|Large (150%)'
+    d_psize_hint   = 'The edge next to the table list stays in place, the preview grows outwards.'
+    d_scale_items  = 'Normal (100%)|Large (150%)|Double (200%)'
+    f_hint         = "One row per filter, in the order shown in the launcher. Tick the stars a table must have - no tick means all stars. Click the Manufacturer cell to choose one or more manufacturers (or all except some). Click a row to see its tables on the right."
+    mfg_title      = 'Manufacturers for this filter'
+    mfg_hint       = 'Tick one or more manufacturers. Nothing ticked = all manufacturers.'
+    mfg_only       = 'Only the ticked manufacturers'
+    mfg_except     = 'All manufacturers EXCEPT the ticked ones (NOT)'
+    mfg_clear      = 'Untick all'
+    mfg_all_short  = 'all'
+    mfg_not        = 'NOT'
+    b_ok           = 'OK'
+    b_cancel       = 'Cancel'
+    c_name         = 'Name'
+    c_mfg          = 'Manufacturer'
+    c_from         = 'From'
+    c_to           = 'To'
+    c_count        = 'Tables'
+    b_add          = 'Add'
+    b_dup          = 'Duplicate'
+    b_del          = 'Delete'
+    b_up           = 'Up'
+    b_down         = 'Down'
+    new_filter     = 'New filter'
+    list_all       = 'All tables: {0}'
+    list_filter    = 'Filter "{0}": {1} tables'
+    only_missing   = 'Only tables without picture or video'
+    lv_title       = 'Title'
+    lv_mfg         = 'Manufacturer'
+    lv_year        = 'Year'
+    lv_stars       = 'Stars'
+    lv_pic         = 'Preview'
+    vid_only       = "Video: {0}`r`n`r`nIt plays in the launcher.`r`nThis window only shows pictures."
+    vid_also       = 'Video: {0}'
+    vid_convert    = '{0} found - the launcher plays only .ogv, please convert it.'
+    d_media        = 'Preview shows'
+    d_media_image  = 'Pictures (video if there is no picture)'
+    d_media_video  = 'Videos (picture if there is no video)'
+    no_pic         = "No picture for this table.`r`n`r`nExpected name:`r`n{0}.png"
+    webp_pic       = "WebP picture found.`r`nThe launcher shows it, this window cannot."
+    pic_info       = '{0} x {1} px'
+    pic_not23      = '{0} x {1} px - not 2:3, the launcher adds bars'
+    pick_table     = 'Select a table to see its picture.'
+    saved          = 'Saved {0}.'
+    ready          = 'Ready.'
+    footer         = 'Changes are written to launcher_settings.ini immediately. The launcher reads them on its next start.'
+    err            = 'Error'
+    keep_one       = 'At least one filter is needed.'
+  }
+  de = @{
+    title          = 'VPX VR Launcher - Einstellungen'
+    tab_start      = 'Erste Schritte'
+    tab_paths      = 'Pfade'
+    tab_display    = 'Anzeige'
+    tab_filters    = 'Filter'
+    intro          = "Dieses Tool bearbeitet die Einstellungen des VPX VR Launchers (launcher_settings.ini). Änderungen werden sofort gespeichert; der Launcher liest sie beim nächsten Start. Folge den Schritten unten."
+    s1_title       = '1. VPX-Programm festlegen'
+    s1_ok          = 'Gefunden: {0}'
+    s1_bad         = 'VPinballX_BGFX64.exe nicht gefunden. Im Tab Pfade festlegen.'
+    s2_title       = '2. Tische'
+    s2_ok          = '{0} Tische in tables.csv, alle im Tischordner gefunden.'
+    s2_some        = '{0} Tische in tables.csv. {1} davon fehlen im Tischordner (sie starten nicht).'
+    s2_nocsv       = 'tables.csv neben dem Launcher nicht gefunden.'
+    s2_nofolder    = 'Tischordner nicht gefunden. Im Tab Pfade festlegen.'
+    s3_title       = '3. Vorschaubilder und -videos'
+    s3_text        = '{0} von {1} Tischen haben ein Bild oder Video ({2} Bilder, {3} Videos).'
+    s3_btn         = 'Tische ohne Vorschau zeigen'
+    s4_title       = '4. Filter'
+    s4_text        = '{0} Filter. Im Tab Filter hinzufügen, ändern und sortieren.'
+    s4_btn         = 'Filter bearbeiten...'
+    s5_title       = '5. Launcher starten'
+    s5_text        = 'Startet VPX_VR_Launcher.exe mit den gespeicherten Einstellungen.'
+    s5_missing     = 'VPX_VR_Launcher.exe liegt nicht in diesem Ordner (z.B. beim Arbeiten im Godot-Projekt).'
+    s5_btn         = 'Launcher starten'
+    btn_paths      = 'Pfade festlegen...'
+    p_vpx          = 'VPX-Programm (VPinballX_BGFX64.exe)'
+    p_tables       = 'Tischordner (.vpx-Dateien)'
+    p_same         = 'Die Bilder und Videos liegen im Tischordner'
+    p_pics         = 'Ordner für Bilder und Videos'
+    p_hint         = "Bilder: Hochformat 2:3 (.png, .jpg, .jpeg oder .webp). Videos: Ogg Theora (.ogv).`r`nGleicher Name wie der Tisch, beide im selben Ordner:`r`n    Barracora (Williams 1981) v3.0.1.vpx`r`n    Barracora (Williams 1981) v3.0.1.png`r`n    Barracora (Williams 1981) v3.0.1.ogv`r`n`r`nDie Tischliste kommt aus tables.csv neben dem Launcher."
+    p_pick_exe     = 'VPinballX_BGFX64.exe auswählen'
+    p_args         = 'VPX-Startoptionen (der Tisch wird hinten angehängt)'
+    p_args_hint    = 'Standard: -minimized -play. -minimized beendet VPX, wenn du den Tisch verlässt.'
+    p_close        = 'VPX schliessen, wenn es nach dem Tisch im Editor offen bleibt'
+    p_helpers      = 'Hilfsprogramme nach dem Tisch beenden (durch Komma getrennt, z.B. PinUP, B2S)'
+    d_lang         = 'Sprache'
+    d_rows         = 'Sichtbare Zeilen in der Liste'
+    d_endless      = 'Tischliste: endlos rollen (läuft wie ein Rad im Kreis)'
+    d_endless_f    = 'Filterliste: endlos rollen (nach dem letzten Filter kommt der erste)'
+    d_preview      = 'Vorschaubild'
+    d_right        = 'Rechts neben der Liste'
+    d_left         = 'Links neben der Liste'
+    d_off          = 'Aus'
+    d_angle        = 'Winkel der Vorschau (Grad)'
+    d_angle_hint   = 'Wie stark die Vorschau-Tafel zu dir gedreht ist (0 = flach, 25 = Standard).'
+    d_world        = 'Welt um den Launcher'
+    d_world_sponge = 'Menger-Schwamm (Fraktal)'
+    d_world_plain  = 'Einfacher Himmel'
+    d_world_cab    = 'Fliegende Flipper (braucht starke Grafikkarte)'
+    d_cab_folder   = 'Cabinet-Texturen für "Fliegende Flipper" (1024 x 1024, Aufbau wie im Launcher von Basti)'
+    d_cab_count    = 'Anzahl fliegende Flipper (1-28)'
+    d_cab_size     = 'Grösse der fliegenden Flipper (1 = klein, 3 = Standard)'
+    d_scale        = 'Grösse dieses Einstellungsfensters'
+    d_psize        = 'Grösse der Vorschau im Launcher'
+    d_rep_shift    = 'Shift halten: nächster Tisch alle ... Sekunden'
+    d_rep_ctrl     = 'Ctrl halten: nächster Buchstabe alle ... Sekunden'
+    d_rep_delay    = 'So lange halten, bis das Wiederholen beginnt (s)'
+    d_rep_hint     = '0 = keine Wiederholung. Beispiel: 0,3 s = etwa 3 Tische pro Sekunde.'
+    d_vfocus       = 'Fokus bei VPX halten in den ersten ... Sekunden'
+    d_vfocus_hint  = 'Nimmt ein anderes Fenster (B2S, PinUP, Desktop) den Fokus, holt VPX ihn zurück. 0 = aus.'
+    d_psize_items  = 'Normal (100%)|Gross (150%)'
+    d_psize_hint   = 'Der Rand neben der Tischliste bleibt, die Vorschau wird nach aussen grösser.'
+    d_scale_items  = 'Normal (100%)|Gross (150%)|Doppelt (200%)'
+    f_hint         = "Eine Zeile pro Filter, in der Reihenfolge wie im Launcher. Sterne ankreuzen, die ein Tisch haben muss - kein Kreuz heisst alle Sterne. Herstellerzelle anklicken, um einen oder mehrere Hersteller zu wählen (oder alle ausser einigen). Zeile anklicken, um rechts die passenden Tische zu sehen."
+    mfg_title      = 'Hersteller für diesen Filter'
+    mfg_hint       = 'Einen oder mehrere Hersteller ankreuzen. Nichts angekreuzt = alle Hersteller.'
+    mfg_only       = 'Nur die angekreuzten Hersteller'
+    mfg_except     = 'Alle Hersteller AUSSER den angekreuzten (NICHT)'
+    mfg_clear      = 'Alle abwählen'
+    mfg_all_short  = 'alle'
+    mfg_not        = 'NICHT'
+    b_ok           = 'OK'
+    b_cancel       = 'Abbrechen'
+    c_name         = 'Name'
+    c_mfg          = 'Hersteller'
+    c_from         = 'Von'
+    c_to           = 'Bis'
+    c_count        = 'Tische'
+    b_add          = 'Neu'
+    b_dup          = 'Kopieren'
+    b_del          = 'Löschen'
+    b_up           = 'Hoch'
+    b_down         = 'Runter'
+    new_filter     = 'Neuer Filter'
+    list_all       = 'Alle Tische: {0}'
+    list_filter    = 'Filter "{0}": {1} Tische'
+    only_missing   = 'Nur Tische ohne Bild und Video'
+    lv_title       = 'Titel'
+    lv_mfg         = 'Hersteller'
+    lv_year        = 'Jahr'
+    lv_stars       = 'Sterne'
+    lv_pic         = 'Vorschau'
+    vid_only       = "Video: {0}`r`n`r`nEs läuft im Launcher.`r`nDieses Fenster zeigt nur Bilder."
+    vid_also       = 'Video: {0}'
+    vid_convert    = '{0} gefunden - der Launcher spielt nur .ogv, bitte umwandeln.'
+    d_media        = 'Vorschau zeigt'
+    d_media_image  = 'Bilder (Video, wenn kein Bild da ist)'
+    d_media_video  = 'Videos (Bild, wenn kein Video da ist)'
+    no_pic         = "Kein Bild für diesen Tisch.`r`n`r`nErwarteter Name:`r`n{0}.png"
+    webp_pic       = "WebP-Bild gefunden.`r`nDer Launcher zeigt es an, dieses Fenster nicht."
+    pic_info       = '{0} x {1} px'
+    pic_not23      = '{0} x {1} px - nicht 2:3, der Launcher ergänzt Balken'
+    pick_table     = 'Tisch auswählen, um sein Bild zu sehen.'
+    saved          = 'Gespeichert {0}.'
+    ready          = 'Bereit.'
+    footer         = 'Änderungen werden sofort in launcher_settings.ini geschrieben. Der Launcher liest sie beim nächsten Start.'
+    err            = 'Fehler'
+    keep_one       = 'Mindestens ein Filter wird benötigt.'
+  }
+}
+function T([string]$key) { return $script:Lang[$key] }
+
+# Package version from version.txt (shown in the window title)
+# A .bat file cannot have its own icon. So the setup keeps a shortcut "VPX VR Launcher Setup"
+# next to itself, with the yellow setup icon. It is created on the first start and corrected
+# whenever the folder has moved (a shortcut stores full paths).
+function Update-SetupShortcut {
+  try {
+    $ico = Join-Path $Root 'VPX_VR_Launcher_Setup.ico'
+    $ps1 = Join-Path $Root 'launcher_setup.ps1'
+    if (-not (Test-Path -LiteralPath $ico)) { return }
+    $lnkPath = Join-Path $Root 'VPX VR Launcher Setup.lnk'
+    $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $argLine = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "' + $ps1 + '"'
+    $shell = New-Object -ComObject WScript.Shell
+    $lnk = $shell.CreateShortcut($lnkPath)
+    if ((Test-Path -LiteralPath $lnkPath) -and $lnk.TargetPath -eq $psExe -and $lnk.Arguments -eq $argLine -and $lnk.IconLocation -eq ($ico + ',0')) { return }
+    $lnk.TargetPath = $psExe
+    $lnk.Arguments = $argLine
+    $lnk.WorkingDirectory = $Root
+    $lnk.IconLocation = $ico + ',0'
+    $lnk.WindowStyle = 7          # minimized: no console window flashing up
+    $lnk.Description = 'VPX VR Launcher - Setup'
+    $lnk.Save()
+  } catch { }
+}
+
+function Get-PackageVersion {
+  $vf = Join-Path $Root 'version.txt'
+  if (-not (Test-Path -LiteralPath $vf)) { return '' }
+  foreach ($l in [System.IO.File]::ReadAllLines($vf)) {
+    if ($l.Trim() -match '^version\s*=\s*(.+)$') { return $Matches[1].Trim() }
+  }
+  return ''
+}
+
+# ---------------------------------------------------------------------------
+# Settings file
+# ---------------------------------------------------------------------------
+function ConvertTo-IntOr([string]$s, [int]$default) {
+  $n = 0
+  if ([int]::TryParse($s.Trim(), [ref]$n)) { return $n }
+  return $default
+}
+
+function Read-Settings {
+  $c = [ordered]@{
+    vpx_exe = ''; vpx_arguments = '-minimized -play'; close_vpx_editor = $true
+    helper_processes = 'B2SBackglassServerEXE, PinUpDisplay, PinUpPlayer'
+    table_folder = ''; csv_file = 'tables.csv'; image_folder = ''
+    language = 'english.ini'; visible_rows = 21; endless_scroll = $true; endless_filters = $false
+    preview = 'right'; preview_angle = 25; world = 'sponge'; cabinet_textures = ''; cabinet_count = 20; cabinet_size = 3.0; preview_media = 'image'
+    setup_scale = 1.0; preview_scale = 1.0
+    shift_repeat = 0.3; ctrl_repeat = 0.5; repeat_delay = 0.5; vpx_focus_seconds = 20
+    filters = New-Object System.Collections.ArrayList
+  }
+  if (Test-Path -LiteralPath $IniPath) {
+    $section = ''
+    foreach ($raw in [System.IO.File]::ReadAllLines($IniPath, [System.Text.Encoding]::UTF8)) {
+      $line = $raw.Replace([string][char]0xFEFF, '').Trim()
+      if ($line -eq '' -or $line.StartsWith(';') -or $line.StartsWith('#')) { continue }
+      if ($line.StartsWith('[') -and $line.EndsWith(']')) { $section = $line.Substring(1, $line.Length - 2).Trim().ToLower(); continue }
+      $eq = $line.IndexOf('=')
+      if ($eq -lt 0) { continue }
+      $key = $line.Substring(0, $eq).Trim().ToLower()
+      $val = $line.Substring($eq + 1).Trim()
+      if ($val.Length -ge 2 -and (($val[0] -eq '"' -and $val[-1] -eq '"') -or ($val[0] -eq "'" -and $val[-1] -eq "'"))) {
+        $val = $val.Substring(1, $val.Length - 2).Trim()
+      }
+      if ($section -eq 'filters' -or $section -eq 'filter') {
+        $p = $val.Split('|')
+        if ($p.Count -ge 5) {
+          [void]$c.filters.Add([pscustomobject]@{
+            Name = $p[0].Trim(); Stars = $p[1].Trim(); Mfg = $p[2].Trim()
+            From = (ConvertTo-IntOr $p[3] 0); To = (ConvertTo-IntOr $p[4] 9999)
+          })
+        }
+        continue
+      }
+      # The German names of older files are still understood.
+      switch ($key) {
+        'vpx_exe'          { $c.vpx_exe = $val }
+        'vpx_arguments'    { if ($val -ne '') { $c.vpx_arguments = $val } }
+        'close_vpx_editor' { $c.close_vpx_editor = @('true', '1', 'yes', 'ja') -contains $val.ToLower() }
+        'helper_processes' { $c.helper_processes = $val }
+        'table_folder'     { $c.table_folder = $val }
+        'csv_file'         { $c.csv_file = $val }
+        { $_ -in 'image_folder', 'preview_folder', 'bilder_ordner' } { $c.image_folder = $val }
+        { $_ -in 'language', 'sprache' }                  { $c.language = $val }
+        { $_ -in 'visible_rows', 'sichtbare_tische' }     { $c.visible_rows = ConvertTo-IntOr $val 21 }
+        { $_ -in 'endless_scroll', 'endlos_rollen' }      { $c.endless_scroll = @('true', '1', 'yes', 'ja') -contains $val.ToLower() }
+        'endless_filters'  { $c.endless_filters = @('true', '1', 'yes', 'ja') -contains $val.ToLower() }
+        { $_ -in 'preview', 'vorschau' }                  { $c.preview = $val.ToLower() }
+        { $_ -in 'preview_angle', 'vorschau_winkel' }     { $c.preview_angle = ConvertTo-IntOr $val 25 }
+        'world'            { $c.world = $val.ToLower() }
+        'cabinet_textures' { $c.cabinet_textures = $val }
+        'cabinet_count'    { $c.cabinet_count = [Math]::Max(1, [Math]::Min(28, (ConvertTo-IntOr $val 20))) }
+        'cabinet_size' {
+          $d = 3.0
+          if ([double]::TryParse($val.Replace(',', '.'), [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$d)) {
+            $c.cabinet_size = [Math]::Max(0.5, [Math]::Min(5.0, $d))
+          }
+        }
+        { $_ -in 'shift_repeat', 'ctrl_repeat', 'repeat_delay' } {
+          $d = 0.0
+          if ([double]::TryParse($val.Replace(',', '.'), [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$d)) {
+            $c[$key] = [Math]::Max(0.0, [Math]::Min(5.0, $d))
+          }
+        }
+        'preview_scale'    {
+          $d = 1.0
+          if ([double]::TryParse($val.Replace(',', '.'), [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$d)) {
+            if ($d -gt 5) { $d = $d / 100 }
+            $c.preview_scale = [Math]::Max(0.5, [Math]::Min(2.0, $d))
+          }
+        }
+        'setup_scale'      {
+          $d = 1.0
+          if ([double]::TryParse($val.Replace(',', '.'), [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$d)) {
+            $c.setup_scale = [Math]::Max(1.0, [Math]::Min(3.0, $d))
+          }
+        }
+        'preview_media'    { $c.preview_media = $(if (@('video', 'videos', 'movie') -contains $val.ToLower()) { 'video' } else { 'image' }) }
+      }
+    }
+  }
+  if ($c.filters.Count -eq 0) {
+    [void]$c.filters.Add([pscustomobject]@{ Name = 'all'; Stars = 'all'; Mfg = 'all'; From = 0; To = 9999 })
+  }
+  # normalise preview side
+  if (@('left', 'links') -contains $c.preview) { $c.preview = 'left' }
+  elseif (@('off', 'none', 'false', '0', 'no', 'aus', 'nein') -contains $c.preview) { $c.preview = 'off' }
+  else { $c.preview = 'right' }
+  return $c
+}
+
+function Write-Settings {
+  $c = $script:Cfg
+  $sb = New-Object System.Text.StringBuilder
+  $nl = "`r`n"
+  [void]$sb.Append('[Paths]' + $nl)
+  [void]$sb.Append('; Path to the VPX program' + $nl)
+  [void]$sb.Append('vpx_exe="' + $c.vpx_exe + '"' + $nl + $nl)
+  [void]$sb.Append('; Command line options for VPX, the table path is added at the end.' + $nl)
+  [void]$sb.Append('; -minimized makes VPX quit completely when you leave the table (needed for VPX 10.8)' + $nl)
+  [void]$sb.Append('vpx_arguments=' + $c.vpx_arguments + $nl + $nl)
+  [void]$sb.Append('; true = if VPX stays open in its editor after the table, close it automatically' + $nl)
+  [void]$sb.Append('close_vpx_editor=' + $(if ($c.close_vpx_editor) { 'true' } else { 'false' }) + $nl + $nl)
+  [void]$sb.Append('; Keep the keyboard focus on VPX during the first seconds of a table: if another window' + $nl)
+  [void]$sb.Append('; (B2S, PinUP, desktop) takes it, VPX gets it back. 0 = off' + $nl)
+  [void]$sb.Append('vpx_focus_seconds=' + $c.vpx_focus_seconds + $nl + $nl)
+  [void]$sb.Append('; Helper programs started by tables (PinUP, B2S). If they keep running after the table,' + $nl)
+  [void]$sb.Append('; they are ended (after waiting up to 3 s). Comma separated, .exe optional.' + $nl)
+  [void]$sb.Append('; Programs that were already running before the table are never touched.' + $nl)
+  [void]$sb.Append('helper_processes=' + $c.helper_processes + $nl + $nl)
+  [void]$sb.Append('; Folder with the .vpx table files' + $nl)
+  [void]$sb.Append('table_folder=' + $c.table_folder + $nl + $nl)
+  [void]$sb.Append('csv_file="' + $c.csv_file + '"' + $nl + $nl)
+  [void]$sb.Append('; Folder with the preview images (portrait 2:3, .png / .jpg / .jpeg / .webp)' + $nl)
+  [void]$sb.Append('; Each image has the same name as its table, only the extension differs:' + $nl)
+  [void]$sb.Append(';   Barracora (Williams 1981) v3.0.1.vpx' + $nl)
+  [void]$sb.Append(';   Barracora (Williams 1981) v3.0.1.png' + $nl)
+  [void]$sb.Append(';' + $nl)
+  [void]$sb.Append('; The image folder and the table folder can be the same folder.' + $nl)
+  [void]$sb.Append(';   Images next to the .vpx files  ->  leave empty:  image_folder=' + $nl)
+  [void]$sb.Append(';   Images in their own folder     ->  set the path: image_folder=I:\Games\VPinballX_BGFX\previews' + $nl)
+  [void]$sb.Append('image_folder=' + $c.image_folder + $nl + $nl)
+  [void]$sb.Append('[Settings]' + $nl)
+  [void]$sb.Append('; Language file to load (english.ini or deutsch.ini)' + $nl)
+  [void]$sb.Append('language=' + $c.language + $nl + $nl)
+  [void]$sb.Append('; Number of visible rows: odd number from 3 to 21 (e.g. 11, 15, 21)' + $nl)
+  [void]$sb.Append('visible_rows=' + $c.visible_rows + $nl + $nl)
+  [void]$sb.Append('; true = endless scrolling like a wheel; false = stops at start/end of the list' + $nl)
+  [void]$sb.Append('endless_scroll=' + $(if ($c.endless_scroll) { 'true' } else { 'false' }) + $nl + $nl)
+  [void]$sb.Append('; Filter list: true = after the last filter comes the first; false = stops at the first/last filter' + $nl)
+  [void]$sb.Append('endless_filters=' + $(if ($c.endless_filters) { 'true' } else { 'false' }) + $nl + $nl)
+  $inv = [System.Globalization.CultureInfo]::InvariantCulture
+  [void]$sb.Append('; Holding a key repeats it: seconds between steps (0 = no repeat)' + $nl)
+  [void]$sb.Append(';   shift_repeat: Shift L/R (previous / next table)   ctrl_repeat: Ctrl L/R (letter A-Z)' + $nl)
+  [void]$sb.Append('shift_repeat=' + ([double]$c.shift_repeat).ToString($inv) + $nl)
+  [void]$sb.Append('ctrl_repeat=' + ([double]$c.ctrl_repeat).ToString($inv) + $nl)
+  [void]$sb.Append('; Hold this long (seconds) before the repeating starts' + $nl)
+  [void]$sb.Append('repeat_delay=' + ([double]$c.repeat_delay).ToString($inv) + $nl + $nl)
+  [void]$sb.Append('; Preview image panel: right, left or off' + $nl)
+  [void]$sb.Append('preview=' + $c.preview + $nl + $nl)
+  [void]$sb.Append('; Angle (degrees, 0-60) the preview panel is turned towards you' + $nl)
+  [void]$sb.Append('preview_angle=' + $c.preview_angle + $nl + $nl)
+  [void]$sb.Append('; Preview size: 1 = normal, 1.5 = 150 %. The edge next to the table list stays in place.' + $nl)
+  [void]$sb.Append('preview_scale=' + ([double]$c.preview_scale).ToString([System.Globalization.CultureInfo]::InvariantCulture) + $nl + $nl)
+  [void]$sb.Append('; Preview shows: image or video. If the chosen kind is missing for a table, the other one is used.' + $nl)
+  [void]$sb.Append('; Videos must be Ogg Theora (.ogv), same name as the table.' + $nl)
+  [void]$sb.Append('preview_media=' + $c.preview_media + $nl + $nl)
+  [void]$sb.Append('; World around the launcher: sponge (Menger sponge), cabinets (flying cabinets) or plain (simple sky)' + $nl)
+  [void]$sb.Append('world=' + $c.world + $nl + $nl)
+  [void]$sb.Append('; world=cabinets: folder with the cabinet textures (1024 x 1024, layout like in Basti''s launcher),' + $nl)
+  [void]$sb.Append('; each cabinet gets a random one. Empty = plain colors. How many cabinets fly (1-28) and their size' + $nl)
+  [void]$sb.Append('; (1 = small, about 0.6 m long; 3 = default; 0.5 - 5)' + $nl)
+  [void]$sb.Append('cabinet_textures=' + $c.cabinet_textures + $nl)
+  [void]$sb.Append('cabinet_count=' + $c.cabinet_count + $nl)
+  [void]$sb.Append('cabinet_size=' + ([double]$c.cabinet_size).ToString([System.Globalization.CultureInfo]::InvariantCulture) + $nl + $nl)
+  [void]$sb.Append('; Size of the setup window (Setup.bat): 1 = normal, 1.5 = large, 2 = double. Not used by the launcher.' + $nl)
+  [void]$sb.Append('setup_scale=' + ([double]$c.setup_scale).ToString([System.Globalization.CultureInfo]::InvariantCulture) + $nl + $nl)
+  [void]$sb.Append('[Filters]' + $nl)
+  [void]$sb.Append('; Structure: DisplayName | Stars (0-5, list like 4,5, or all) | Manufacturer | YearFrom | YearTo' + $nl)
+  [void]$sb.Append(';   Manufacturer: all, one (Bally), several (Bally, Midway) or all except (!Bally, Midway)' + $nl)
+  [void]$sb.Append('; Easiest to edit with Setup.bat (tab Filters).' + $nl)
+  $i = 1
+  foreach ($f in (Get-GridFilters)) {
+    [void]$sb.Append(('filter_{0}={1} | {2} | {3} | {4} | {5}' -f $i, $f.Name, $f.Stars, $f.Mfg, $f.From, $f.To) + $nl)
+    $i++
+  }
+  [System.IO.File]::WriteAllText($IniPath, $sb.ToString(), $Utf8NoBom)
+}
+
+# ---------------------------------------------------------------------------
+# Tables and pictures
+# ---------------------------------------------------------------------------
+function Expand-LauncherPath([string]$p) {
+  $p = $p.Trim()
+  if ($p -eq '') { return '' }
+  if ([System.IO.Path]::IsPathRooted($p)) { return $p }
+  return (Join-Path $Root $p)
+}
+
+# Excel saves CSV either as Windows-1252 (ANSI) or as UTF-8 (with BOM). Detect it like the
+# launcher does: BOM -> UTF-8, valid UTF-8 -> UTF-8, otherwise Windows-1252.
+function Read-TablesCsv {
+  $bytes = [System.IO.File]::ReadAllBytes($CsvPath)
+  if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+    $text = (New-Object System.Text.UTF8Encoding($false)).GetString($bytes, 3, $bytes.Length - 3)
+    $script:CsvEncoding = 'UTF-8 (BOM)'
+  } else {
+    try {
+      $text = (New-Object System.Text.UTF8Encoding($false, $true)).GetString($bytes)   # throws on invalid UTF-8
+      $script:CsvEncoding = 'UTF-8'
+    } catch {
+      $text = [System.Text.Encoding]::GetEncoding(1252).GetString($bytes)
+      $script:CsvEncoding = 'ANSI (Windows-1252)'
+    }
+  }
+  return ($text -split "`r?`n" | Where-Object { $_.Trim() -ne '' } | ConvertFrom-Csv -Delimiter ';')
+}
+
+function Import-Tables {
+  $list = New-Object System.Collections.ArrayList
+  if (Test-Path -LiteralPath $CsvPath) {
+    foreach ($r in (Read-TablesCsv)) {
+      $fn = ([string]$r.Filename).Trim()
+      if ($fn -eq '') { continue }
+      if (-not $fn.ToLower().EndsWith('.vpx')) { $fn += '.vpx' }
+      [void]$list.Add([pscustomobject]@{
+        Title        = ([string]$r.Title).Trim()
+        Manufacturer = ([string]$r.Manufacturer).Trim()
+        Year         = ConvertTo-IntOr ([string]$r.Year) 0
+        Filename     = $fn
+        Base         = [System.IO.Path]::GetFileNameWithoutExtension($fn)
+        Stars        = ConvertTo-IntOr ([string]$r.Stars) 0
+      })
+    }
+  }
+  $script:Tables = @($list | Sort-Object Title)
+}
+
+# Same search order as the launcher: pictures folder -> tables folder -> "previews" next to the launcher
+function Update-ImageIndex {
+  $script:ImageIndex = @{}   # case-insensitive keys
+  $script:VideoIndex = @{}
+  $script:OtherVideoIndex = @{}   # .mp4 & co. that still need converting
+  $folders = @()
+  if ($script:Cfg.image_folder) { $folders += Expand-LauncherPath $script:Cfg.image_folder }
+  if ($script:Cfg.table_folder)  { $folders += Expand-LauncherPath $script:Cfg.table_folder }
+  $folders += (Join-Path $Root 'previews')
+  foreach ($f in $folders) {
+    if (-not [System.IO.Directory]::Exists($f)) { continue }
+    $files = Get-ChildItem -LiteralPath $f -File -ErrorAction SilentlyContinue |
+             Where-Object { $ImageExts -contains $_.Extension.ToLower() } |
+             Sort-Object { $ImageExts.IndexOf($_.Extension.ToLower()) }
+    foreach ($file in $files) {
+      if (-not $script:ImageIndex.ContainsKey($file.BaseName)) { $script:ImageIndex[$file.BaseName] = $file.FullName }
+    }
+    $vids = Get-ChildItem -LiteralPath $f -File -ErrorAction SilentlyContinue |
+            Where-Object { $VideoExts -contains $_.Extension.ToLower() } |
+            Sort-Object { $VideoExts.IndexOf($_.Extension.ToLower()) }
+    foreach ($file in $vids) {
+      if (-not $script:VideoIndex.ContainsKey($file.BaseName)) { $script:VideoIndex[$file.BaseName] = $file.FullName }
+    }
+    $others = Get-ChildItem -LiteralPath $f -File -ErrorAction SilentlyContinue |
+              Where-Object { $OtherVideoExts -contains $_.Extension.ToLower() }
+    foreach ($file in $others) {
+      if (-not $script:OtherVideoIndex.ContainsKey($file.BaseName)) { $script:OtherVideoIndex[$file.BaseName] = $file.Name }
+    }
+  }
+}
+
+# Manufacturer part of a filter, same rules as the launcher:
+#   all | Bally | Bally, Midway | !Bally, Midway (= all except these; "not Bally, Midway" works too)
+function Get-MfgSpec([string]$spec) {
+  $s = ([string]$spec).Trim()
+  $neg = $false
+  if ($s.StartsWith('!')) { $neg = $true; $s = $s.Substring(1).Trim() }
+  elseif ($s.ToLower().StartsWith('not ')) { $neg = $true; $s = $s.Substring(4).Trim() }
+  if ($s -eq '' -or $s -eq 'all') { return [pscustomobject]@{ All = $true; Negate = $false; Names = @() } }
+  $names = @($s.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+  return [pscustomobject]@{ All = ($names.Count -eq 0); Negate = $neg; Names = $names }
+}
+
+function Format-MfgSpec($names, [bool]$negate) {
+  $n = @($names | Where-Object { $_ })
+  if ($n.Count -eq 0) { return 'all' }
+  return ($(if ($negate) { '!' } else { '' })) + ($n -join ', ')
+}
+
+function Format-MfgDisplay([string]$spec) {
+  $p = Get-MfgSpec $spec
+  if ($p.All) { return (T 'mfg_all_short') }
+  $txt = $p.Names -join ', '
+  if ($p.Negate) { return (T 'mfg_not') + ' ' + $txt }
+  return $txt
+}
+
+function Test-FilterMatch($t, $f) {
+  if ($f.Stars -ne 'all' -and ($f.StarList -notcontains $t.Stars)) { return $false }
+  $p = $f.MfgParsed
+  if (-not $p.All) {
+    $hit = $p.Names -contains $t.Manufacturer   # -contains ignores case, like the launcher
+    if ($hit -eq $p.Negate) { return $false }
+  }
+  if ($t.Year -lt $f.From -or $t.Year -gt $f.To) { return $false }
+  return $true
+}
+
+function Get-MatchCount($f) {
+  $n = 0
+  foreach ($t in $script:Tables) { if (Test-FilterMatch $t $f) { $n++ } }
+  return $n
+}
+
+# ---------------------------------------------------------------------------
+# Filter grid helpers
+# ---------------------------------------------------------------------------
+function Get-RowFilter($row) {
+  $stars = @()
+  for ($s = 0; $s -le 5; $s++) { if ($row.Cells["S$s"].Value -eq $true) { $stars += $s } }
+  $starStr = if ($stars.Count -eq 0 -or $stars.Count -eq 6) { 'all' } else { $stars -join ',' }
+  $name = ([string]$row.Cells['FName'].Value).Trim().Replace('|', '/')
+  if ($name -eq '') { $name = '?' }
+  # the cell shows a readable text, the INI form ("Bally, Midway" / "!Bally") is kept in its Tag
+  $mfg = ([string]$row.Cells['Mfg'].Tag).Trim().Replace('|', '/')
+  if ($mfg -eq '') { $mfg = 'all' }
+  return [pscustomobject]@{
+    Name = $name; Stars = $starStr; StarList = $stars; Mfg = $mfg; MfgParsed = (Get-MfgSpec $mfg)
+    From = ConvertTo-IntOr ([string]$row.Cells['From'].Value) 0
+    To   = ConvertTo-IntOr ([string]$row.Cells['To'].Value) 9999
+  }
+}
+
+function Get-GridFilters {
+  $out = @()
+  foreach ($row in $script:Grid.Rows) { $out += (Get-RowFilter $row) }
+  return $out
+}
+
+function Add-GridRow($f, [int]$at = -1) {
+  $vals = New-Object System.Collections.ArrayList
+  [void]$vals.Add($f.Name)
+  $allowed = @()
+  if ($f.Stars -ne 'all') { $allowed = @($f.Stars.Split(',') | ForEach-Object { ConvertTo-IntOr $_ -1 }) }
+  for ($s = 0; $s -le 5; $s++) { [void]$vals.Add([bool]($allowed -contains $s)) }
+  $mfg = if ($f.Mfg) { $f.Mfg } else { 'all' }
+  [void]$vals.Add((Format-MfgDisplay $mfg))
+  [void]$vals.Add([string]$f.From)
+  [void]$vals.Add([string]$f.To)
+  [void]$vals.Add('')
+  if ($at -ge 0) {
+    $script:Grid.Rows.Insert($at, $vals.ToArray())
+    $idx = $at
+  } else {
+    $idx = $script:Grid.Rows.Add($vals.ToArray())
+  }
+  $script:Grid.Rows[$idx].Cells['Mfg'].Tag = $mfg
+  Update-RowCount $script:Grid.Rows[$idx]
+  return $idx
+}
+
+# Scales a small dialog like the main window (setup_scale)
+function Set-DialogScale($dlg, [double]$f) {
+  if ($f -le 1.01) { return }
+  $all = @($dlg) + (Get-AllControls $dlg)
+  $fonts = @{}
+  foreach ($c in $all) { $fonts[$c] = $c.Font }
+  $dlg.Scale((New-Object System.Drawing.SizeF([single]$f, [single]$f)))
+  foreach ($c in $all) {
+    $o = $fonts[$c]
+    $c.Font = New-Object System.Drawing.Font($o.FontFamily, [single]($o.Size * $f), $o.Style)
+  }
+}
+
+# Dialog: tick one or more manufacturers, "only these" or "all except these"
+function Edit-RowManufacturers($row) {
+  $cur = Get-MfgSpec ([string]$row.Cells['Mfg'].Tag)
+  $dlg = New-Object System.Windows.Forms.Form
+  $dlg.Text = T 'mfg_title'
+  $dlg.Font = $FontUi
+  $dlg.AutoScaleMode = 'None'
+  $dlg.FormBorderStyle = 'FixedDialog'
+  $dlg.MaximizeBox = $false; $dlg.MinimizeBox = $false; $dlg.ShowInTaskbar = $false
+  $dlg.StartPosition = 'CenterParent'
+  $dlg.ClientSize = New-Object System.Drawing.Size(380, 560)
+
+  [void](New-Label $dlg (T 'mfg_hint') 12 10 356 36 $null $GrayText)
+  $clb = New-Object System.Windows.Forms.CheckedListBox
+  $clb.Location = New-Object System.Drawing.Point(12, 50)
+  $clb.Size = New-Object System.Drawing.Size(356, 380)
+  $clb.CheckOnClick = $true
+  $clb.IntegralHeight = $false
+  $names = @($script:Tables | ForEach-Object { $_.Manufacturer } | Where-Object { $_ -ne '' }) + @($cur.Names)
+  foreach ($m in ($names | Sort-Object -Unique)) {
+    $i = $clb.Items.Add($m)
+    if ($cur.Names -contains $m) { $clb.SetItemChecked($i, $true) }
+  }
+  $dlg.Controls.Add($clb)
+
+  $rbOnly = New-Object System.Windows.Forms.RadioButton
+  $rbOnly.Text = T 'mfg_only'; $rbOnly.AutoSize = $true
+  $rbOnly.Location = New-Object System.Drawing.Point(12, 440)
+  $rbOnly.Checked = -not $cur.Negate
+  $dlg.Controls.Add($rbOnly)
+  $rbNot = New-Object System.Windows.Forms.RadioButton
+  $rbNot.Text = T 'mfg_except'; $rbNot.AutoSize = $true
+  $rbNot.Location = New-Object System.Drawing.Point(12, 466)
+  $rbNot.Checked = $cur.Negate
+  $dlg.Controls.Add($rbNot)
+
+  $bClear = New-Button $dlg (T 'mfg_clear') 12 510 120
+  $bClear.Add_Click({ for ($k = 0; $k -lt $clb.Items.Count; $k++) { $clb.SetItemChecked($k, $false) } }.GetNewClosure())
+  $bOk = New-Button $dlg (T 'b_ok') 168 510 96
+  $bOk.DialogResult = 'OK'
+  $bCancel = New-Button $dlg (T 'b_cancel') 272 510 96
+  $bCancel.DialogResult = 'Cancel'
+  $dlg.AcceptButton = $bOk
+  $dlg.CancelButton = $bCancel
+
+  Set-DialogScale $dlg $script:Cfg.setup_scale
+  if ($dlg.ShowDialog($form) -eq 'OK') {
+    $picked = @($clb.CheckedItems | ForEach-Object { [string]$_ })
+    $spec = Format-MfgSpec $picked $rbNot.Checked
+    $row.Cells['Mfg'].Tag = $spec
+    $display = Format-MfgDisplay $spec
+    if ([string]$row.Cells['Mfg'].Value -ne $display) {
+      $row.Cells['Mfg'].Value = $display      # raises CellValueChanged -> count, save, list
+    } else {
+      Update-RowCount $row; Request-Save; Update-TableList
+    }
+  }
+  $dlg.Dispose()
+}
+
+function Update-RowCount($row) {
+  $row.Cells['Count'].Value = [string](Get-MatchCount (Get-RowFilter $row))
+}
+
+function Select-GridRow([int]$i) {
+  if ($i -lt 0 -or $i -ge $script:Grid.Rows.Count) { return }
+  $script:Grid.CurrentCell = $script:Grid.Rows[$i].Cells['FName']
+}
+
+function Move-GridRow([int]$dir) {
+  $cell = $script:Grid.CurrentCell
+  if ($null -eq $cell) { return }
+  $i = $cell.RowIndex
+  $j = $i + $dir
+  if ($j -lt 0 -or $j -ge $script:Grid.Rows.Count) { return }
+  [void]$script:Grid.EndEdit()
+  $f = Get-RowFilter $script:Grid.Rows[$i]
+  $script:Grid.Rows.RemoveAt($i)
+  [void](Add-GridRow $f $j)
+  Select-GridRow $j
+  Request-Save
+}
+
+# ---------------------------------------------------------------------------
+# Right panel: table list and picture
+# ---------------------------------------------------------------------------
+function Get-ActiveFilter {
+  if ($script:Tabs.SelectedTab -ne $script:TabFilters) { return $null }
+  $cell = $script:Grid.CurrentCell
+  if ($null -eq $cell) { return $null }
+  return (Get-RowFilter $script:Grid.Rows[$cell.RowIndex])
+}
+
+function Update-TableList {
+  $f = Get-ActiveFilter
+  $onlyMissing = $script:ChkMissing.Checked
+  $lv = $script:ListTables
+  $lv.BeginUpdate()
+  $lv.Items.Clear()
+  $count = 0
+  foreach ($t in $script:Tables) {
+    if ($null -ne $f -and -not (Test-FilterMatch $t $f)) { continue }
+    $hasPic = $script:ImageIndex.ContainsKey($t.Base)
+    $hasVid = $script:VideoIndex.ContainsKey($t.Base)
+    $has = $hasPic -or $hasVid
+    if ($onlyMissing -and $has) { continue }
+    $item = New-Object System.Windows.Forms.ListViewItem($t.Title)
+    [void]$item.SubItems.Add($t.Manufacturer)
+    [void]$item.SubItems.Add($(if ($t.Year -gt 0) { [string]$t.Year } else { '-' }))
+    [void]$item.SubItems.Add(([string][char]0x2605) * $t.Stars)
+    $mark = @()
+    if ($hasPic) { $mark += [string][char]0x2714 }
+    if ($hasVid) { $mark += [string][char]0x25B6 }
+    [void]$item.SubItems.Add($(if ($has) { $mark -join ' ' } else { '-' }))
+    if (-not $has) { $item.ForeColor = [System.Drawing.Color]::FromArgb(170, 60, 60) }
+    $item.Tag = $t
+    [void]$lv.Items.Add($item)
+    $count++
+  }
+  $lv.EndUpdate()
+  if ($null -ne $f) { $script:LblList.Text = (T 'list_filter') -f $f.Name, $count }
+  else { $script:LblList.Text = (T 'list_all') -f $count }
+  if ($lv.Items.Count -gt 0) { $lv.Items[0].Selected = $true } else { Show-Picture $null }
+}
+
+function Show-Picture($t) {
+  if ($null -ne $script:Picture.Image) {
+    $old = $script:Picture.Image
+    $script:Picture.Image = $null
+    $old.Dispose()
+  }
+  $script:LblPicMsg.Visible = $true
+  $script:LblPicInfo.Text = ''
+  $script:LblPicName.Text = ''
+  if ($null -eq $t) { $script:LblPicMsg.Text = T 'pick_table'; return }
+
+  $script:LblPicName.Text = $t.Base
+  $vidInfo = ''
+  if ($script:VideoIndex.ContainsKey($t.Base)) {
+    $vname = [System.IO.Path]::GetFileName($script:VideoIndex[$t.Base])
+    $vidInfo = (T 'vid_also') -f $vname
+  } elseif ($script:OtherVideoIndex.ContainsKey($t.Base)) {
+    $vidInfo = (T 'vid_convert') -f $script:OtherVideoIndex[$t.Base]
+  }
+  if (-not $script:ImageIndex.ContainsKey($t.Base)) {
+    if ($script:VideoIndex.ContainsKey($t.Base)) {
+      $vname = [System.IO.Path]::GetFileName($script:VideoIndex[$t.Base])
+      $script:LblPicMsg.Text = (T 'vid_only') -f $vname
+      $script:LblPicInfo.Text = $vidInfo
+    } else {
+      $script:LblPicMsg.Text = (T 'no_pic') -f $t.Base
+      $script:LblPicInfo.Text = $vidInfo
+    }
+    return
+  }
+  $path = $script:ImageIndex[$t.Base]
+  if ($path.ToLower().EndsWith('.webp')) { $script:LblPicMsg.Text = T 'webp_pic'; return }
+
+  try {
+    # Load via memory (no file lock) and keep only a small copy for the window
+    $bytes = [System.IO.File]::ReadAllBytes($path)
+    $ms = New-Object System.IO.MemoryStream(, $bytes)
+    $img = [System.Drawing.Image]::FromStream($ms)
+    $w = $img.Width; $h = $img.Height
+    $th = [Math]::Min(900, $h)
+    $tw = [Math]::Max(1, [int]($w * $th / $h))
+    $script:Picture.Image = New-Object System.Drawing.Bitmap($img, $tw, $th)
+    $img.Dispose(); $ms.Dispose()
+    $script:LblPicMsg.Visible = $false
+    $ratio = ($w / $h) / (2.0 / 3.0)
+    if ([Math]::Abs($ratio - 1.0) -gt 0.02) { $script:LblPicInfo.Text = (T 'pic_not23') -f $w, $h }
+    else { $script:LblPicInfo.Text = (T 'pic_info') -f $w, $h }
+    if ($vidInfo) { $script:LblPicInfo.Text += "`r`n" + $vidInfo }
+  } catch {
+    $script:LblPicMsg.Text = $_.Exception.Message
+  }
+}
+
+# ---------------------------------------------------------------------------
+# Getting started: step states
+# ---------------------------------------------------------------------------
+function Set-Step($step, [bool]$ok, [string]$text) {
+  $step.Icon.Text = if ($ok) { [string][char]0x2714 } else { [string][char]0x25CB }
+  $step.Icon.ForeColor = if ($ok) { [System.Drawing.Color]::FromArgb(40, 150, 60) } else { [System.Drawing.Color]::Gray }
+  $step.Text.Text = $text
+}
+
+function Update-Steps {
+  $c = $script:Cfg
+  $exe = Expand-LauncherPath $c.vpx_exe
+  if ($exe -ne '' -and [System.IO.File]::Exists($exe)) { Set-Step $script:Steps[0] $true ((T 's1_ok') -f $exe) }
+  else { Set-Step $script:Steps[0] $false (T 's1_bad') }
+
+  $folder = Expand-LauncherPath $c.table_folder
+  if (-not (Test-Path -LiteralPath $CsvPath)) { Set-Step $script:Steps[1] $false (T 's2_nocsv') }
+  elseif ($folder -eq '' -or -not [System.IO.Directory]::Exists($folder)) { Set-Step $script:Steps[1] $false (T 's2_nofolder') }
+  else {
+    $missing = 0
+    foreach ($t in $script:Tables) { if (-not [System.IO.File]::Exists([System.IO.Path]::Combine($folder, $t.Filename))) { $missing++ } }
+    if ($missing -eq 0) { Set-Step $script:Steps[1] ($script:Tables.Count -gt 0) ((T 's2_ok') -f $script:Tables.Count) }
+    else { Set-Step $script:Steps[1] $false ((T 's2_some') -f $script:Tables.Count, $missing) }
+  }
+
+  $withAny = 0; $withPic = 0; $withVid = 0
+  foreach ($t in $script:Tables) {
+    $p = $script:ImageIndex.ContainsKey($t.Base); $v = $script:VideoIndex.ContainsKey($t.Base)
+    if ($p) { $withPic++ }
+    if ($v) { $withVid++ }
+    if ($p -or $v) { $withAny++ }
+  }
+  Set-Step $script:Steps[2] ($script:Tables.Count -gt 0 -and $withAny -eq $script:Tables.Count) ((T 's3_text') -f $withAny, $script:Tables.Count, $withPic, $withVid)
+
+  Set-Step $script:Steps[3] ($script:Grid.Rows.Count -gt 0) ((T 's4_text') -f $script:Grid.Rows.Count)
+
+  $hasExe = [System.IO.File]::Exists($LauncherExe)
+  Set-Step $script:Steps[4] $hasExe $(if ($hasExe) { T 's5_text' } else { T 's5_missing' })
+  $script:Steps[4].Button.Enabled = $hasExe
+}
+
+# ---------------------------------------------------------------------------
+# Saving (debounced: every change is saved half a second later)
+# ---------------------------------------------------------------------------
+function Request-Save {
+  if ($script:Loading) { return }
+  $script:SaveTimer.Stop()
+  $script:SaveTimer.Start()
+}
+
+function Save-Now {
+  $script:SaveTimer.Stop()
+  try {
+    Write-Settings
+    $script:Status.ForeColor = [System.Drawing.Color]::FromArgb(40, 130, 60)
+    $script:Status.Text = (T 'saved') -f (Get-Date -Format 'HH:mm:ss')
+  } catch {
+    $script:Status.ForeColor = [System.Drawing.Color]::FromArgb(190, 40, 40)
+    $script:Status.Text = (T 'err') + ': ' + $_.Exception.Message
+  }
+  if ($script:PathsDirty) {
+    $script:PathsDirty = $false
+    Update-ImageIndex
+    foreach ($row in $script:Grid.Rows) { Update-RowCount $row }
+    Update-TableList
+  }
+  Update-Steps
+}
+
+# ---------------------------------------------------------------------------
+# Small UI helpers
+# ---------------------------------------------------------------------------
+$FontUi    = New-Object System.Drawing.Font('Segoe UI', 9)
+$FontBold  = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold)
+$FontIcon  = New-Object System.Drawing.Font('Segoe UI Symbol', 12, [System.Drawing.FontStyle]::Bold)
+$GrayText  = [System.Drawing.Color]::FromArgb(100, 100, 100)
+
+function New-Label($parent, [string]$text, [int]$x, [int]$y, [int]$w, [int]$h, $font = $null, $color = $null) {
+  $l = New-Object System.Windows.Forms.Label
+  $l.Text = $text; $l.Location = New-Object System.Drawing.Point($x, $y); $l.Size = New-Object System.Drawing.Size($w, $h)
+  if ($font) { $l.Font = $font }
+  if ($color) { $l.ForeColor = $color }
+  $parent.Controls.Add($l)
+  return $l
+}
+
+function New-Button($parent, [string]$text, [int]$x, [int]$y, [int]$w, [int]$h = 30) {
+  $b = New-Object System.Windows.Forms.Button
+  $b.Text = $text; $b.Location = New-Object System.Drawing.Point($x, $y); $b.Size = New-Object System.Drawing.Size($w, $h)
+  $parent.Controls.Add($b)
+  return $b
+}
+
+function New-TextBox($parent, [string]$text, [int]$x, [int]$y, [int]$w) {
+  $t = New-Object System.Windows.Forms.TextBox
+  $t.Text = $text; $t.Location = New-Object System.Drawing.Point($x, $y); $t.Width = $w
+  $parent.Controls.Add($t)
+  return $t
+}
+
+function New-TabPage($tabs, [string]$text) {
+  $p = New-Object System.Windows.Forms.TabPage
+  $p.Text = $text
+  $p.UseVisualStyleBackColor = $true
+  $tabs.TabPages.Add($p)
+  return $p
+}
+
+# ---------------------------------------------------------------------------
+# Window size: everything is laid out for 100 % and scaled afterwards
+# ---------------------------------------------------------------------------
+function Get-AllControls($ctl) {
+  $list = @()
+  foreach ($c in $ctl.Controls) { $list += $c; $list += Get-AllControls $c }
+  return $list
+}
+
+function Set-UiScale($form, [double]$f) {
+  if ($f -le 1.01) { return }
+  # never larger than the screen
+  $wa = [System.Windows.Forms.Screen]::FromControl($form).WorkingArea
+  $maxF = [Math]::Min(($wa.Width - 20) / $form.Width, ($wa.Height - 20) / $form.Height)
+  if ($f -gt $maxF) { $f = $maxF }
+  if ($f -le 1.01) { return }
+
+  # remember the original fonts and column widths first, then set every value once
+  # (fonts are inherited, scaling them one by one would scale some twice)
+  $all = @($form) + (Get-AllControls $form)
+  $fonts = @{}
+  foreach ($c in $all) { $fonts[$c] = $c.Font }
+  $gridCols = @(); foreach ($col in $script:Grid.Columns) { $gridCols += ,@($col, $col.Width, $col.MinimumWidth) }
+  $lvCols = @(); foreach ($col in $script:ListTables.Columns) { $lvCols += ,@($col, $col.Width) }
+
+  $form.SuspendLayout()
+  $form.Scale((New-Object System.Drawing.SizeF([single]$f, [single]$f)))
+  foreach ($c in $all) {
+    $o = $fonts[$c]
+    $c.Font = New-Object System.Drawing.Font($o.FontFamily, [single]($o.Size * $f), $o.Style)
+  }
+  foreach ($g in $gridCols) {
+    $g[0].MinimumWidth = [int]($g[2] * $f)
+    if ($g[0].AutoSizeMode -ne 'Fill') { $g[0].Width = [int]($g[1] * $f) }
+  }
+  $script:Grid.ColumnHeadersHeight = [int](28 * $f)
+  $script:Grid.RowTemplate.Height = [int](26 * $f)
+  foreach ($row in $script:Grid.Rows) { $row.Height = [int](26 * $f) }
+  foreach ($l in $lvCols) { $l[0].Width = [int]($l[1] * $f) }
+  $form.ResumeLayout()
+}
+
+# ---------------------------------------------------------------------------
+# Window (rebuilt when the language changes)
+# ---------------------------------------------------------------------------
+$script:Restart  = $true
+$script:StartTab = 0
+
+try {
+  while ($script:Restart) {
+    $script:Restart    = $false
+    $script:Loading    = $true
+    $script:PathsDirty = $false
+    $script:Cfg  = Read-Settings
+    $script:Lang = if ($script:Cfg.language.ToLower().Contains('deutsch')) { $Texts.de } else { $Texts.en }
+    Import-Tables
+    Update-ImageIndex
+
+    $form = New-Object System.Windows.Forms.Form
+    $form.AutoScaleMode = 'None'
+    $form.Text = T 'title'
+    $pv = Get-PackageVersion
+    if ($pv) { $form.Text += '  -  Version ' + $pv }
+    $form.Font = $FontUi
+    $form.ClientSize = New-Object System.Drawing.Size(1390, 820)
+    $form.FormBorderStyle = 'FixedSingle'
+    $form.MaximizeBox = $false
+    $form.StartPosition = 'CenterScreen'
+    $icoPath = Join-Path $Root 'VPX_VR_Launcher_Setup.ico'
+    if (-not (Test-Path -LiteralPath $icoPath)) { $icoPath = Join-Path $Root 'VPX_VR_Launcher.ico' }
+    if (Test-Path -LiteralPath $icoPath) { try { $form.Icon = New-Object System.Drawing.Icon($icoPath) } catch { } }
+    Update-SetupShortcut
+
+    $script:SaveTimer = New-Object System.Windows.Forms.Timer
+    $script:SaveTimer.Interval = 500
+    $script:SaveTimer.Add_Tick({ Save-Now })
+
+    # ---------------- Tabs (left) ----------------
+    $script:Tabs = New-Object System.Windows.Forms.TabControl
+    $script:Tabs.Location = New-Object System.Drawing.Point(10, 10)
+    $script:Tabs.Size = New-Object System.Drawing.Size(650, 740)
+    $form.Controls.Add($script:Tabs)
+
+    $tabStart   = New-TabPage $script:Tabs (T 'tab_start')
+    $tabPaths   = New-TabPage $script:Tabs (T 'tab_paths')
+    $tabDisplay = New-TabPage $script:Tabs (T 'tab_display')
+    $script:TabFilters = New-TabPage $script:Tabs (T 'tab_filters')
+
+    # ---- Getting started ----
+    [void](New-Label $tabStart (T 'intro') 12 12 610 52)
+    $script:Steps = @()
+    $stepDefs = @(
+      @{ t = 's1_title'; b = 'btn_paths' }, @{ t = 's2_title'; b = 'btn_paths' }, @{ t = 's3_title'; b = 's3_btn' },
+      @{ t = 's4_title'; b = 's4_btn' },    @{ t = 's5_title'; b = 's5_btn' }
+    )
+    $y = 76
+    foreach ($d in $stepDefs) {
+      $icon  = New-Label $tabStart '' 12 ($y - 3) 26 26 $FontIcon
+      [void](New-Label $tabStart (T $d.t) 40 $y 560 20 $FontBold)
+      $txt   = New-Label $tabStart '' 40 ($y + 22) 580 36 $null $GrayText
+      $btn   = New-Button $tabStart (T $d.b) 40 ($y + 60) 230
+      $script:Steps += [pscustomobject]@{ Icon = $icon; Text = $txt; Button = $btn }
+      $y += 112
+    }
+    $script:Steps[0].Button.Add_Click({ $script:Tabs.SelectedIndex = 1 })
+    $script:Steps[1].Button.Add_Click({ $script:Tabs.SelectedIndex = 1 })
+    $script:Steps[2].Button.Add_Click({ $script:ChkMissing.Checked = $true })
+    $script:Steps[3].Button.Add_Click({ $script:Tabs.SelectedTab = $script:TabFilters })
+    $script:Steps[4].Button.Add_Click({
+      [void]$script:Grid.EndEdit()
+      if ($script:SaveTimer.Enabled) { Save-Now }
+      Start-Process -FilePath $LauncherExe -WorkingDirectory $Root
+    })
+
+    # ---- Paths ----
+    [void](New-Label $tabPaths (T 'p_vpx') 12 16 600 20 $FontBold)
+    $txtVpx = New-TextBox $tabPaths $script:Cfg.vpx_exe 12 40 560
+    $btnVpx = New-Button $tabPaths '...' 578 38 44 26
+
+    [void](New-Label $tabPaths (T 'p_args') 12 76 600 20)
+    $txtArgs = New-TextBox $tabPaths $script:Cfg.vpx_arguments 12 98 300
+    [void](New-Label $tabPaths (T 'p_args_hint') 322 101 300 34 $null $GrayText)
+    $chkClose = New-Object System.Windows.Forms.CheckBox
+    $chkClose.Text = T 'p_close'; $chkClose.AutoSize = $true
+    $chkClose.Location = New-Object System.Drawing.Point(12, 140)
+    $chkClose.Checked = $script:Cfg.close_vpx_editor
+    $tabPaths.Controls.Add($chkClose)
+
+    [void](New-Label $tabPaths (T 'p_helpers') 12 176 610 20)
+    $txtHelpers = New-TextBox $tabPaths $script:Cfg.helper_processes 12 198 610
+
+    [void](New-Label $tabPaths (T 'p_tables') 12 242 600 20 $FontBold)
+    $txtTables = New-TextBox $tabPaths $script:Cfg.table_folder 12 266 560
+    $btnTables = New-Button $tabPaths '...' 578 264 44 26
+
+    $chkSame = New-Object System.Windows.Forms.CheckBox
+    $chkSame.Text = T 'p_same'; $chkSame.Location = New-Object System.Drawing.Point(12, 312); $chkSame.AutoSize = $true
+    $chkSame.Checked = ($script:Cfg.image_folder -eq '')
+    $tabPaths.Controls.Add($chkSame)
+
+    [void](New-Label $tabPaths (T 'p_pics') 12 348 600 20 $FontBold)
+    $txtPics = New-TextBox $tabPaths $script:Cfg.image_folder 12 372 560
+    $btnPics = New-Button $tabPaths '...' 578 370 44 26
+    $txtPics.Enabled = -not $chkSame.Checked
+    $btnPics.Enabled = -not $chkSame.Checked
+
+    [void](New-Label $tabPaths (T 'p_hint') 12 452 610 130 $null $GrayText)
+
+    $txtVpx.Add_TextChanged({ $script:Cfg.vpx_exe = $txtVpx.Text.Trim(); Request-Save })
+    $txtArgs.Add_TextChanged({ $script:Cfg.vpx_arguments = $txtArgs.Text.Trim(); Request-Save })
+    $chkClose.Add_CheckedChanged({ $script:Cfg.close_vpx_editor = $chkClose.Checked; Request-Save })
+    $txtHelpers.Add_TextChanged({ $script:Cfg.helper_processes = $txtHelpers.Text.Trim(); Request-Save })
+
+    $txtTables.Add_TextChanged({ $script:Cfg.table_folder = $txtTables.Text.Trim(); $script:PathsDirty = $true; Request-Save })
+    $txtPics.Add_TextChanged({
+      if (-not $chkSame.Checked) { $script:Cfg.image_folder = $txtPics.Text.Trim(); $script:PathsDirty = $true; Request-Save }
+    })
+    $chkSame.Add_CheckedChanged({
+      $txtPics.Enabled = -not $chkSame.Checked
+      $btnPics.Enabled = -not $chkSame.Checked
+      $script:Cfg.image_folder = if ($chkSame.Checked) { '' } else { $txtPics.Text.Trim() }
+      $script:PathsDirty = $true
+      Request-Save
+    })
+    $btnVpx.Add_Click({
+      $dlg = New-Object System.Windows.Forms.OpenFileDialog
+      $dlg.Title = T 'p_pick_exe'
+      $dlg.Filter = 'VPinballX (*.exe)|*.exe'
+      $cur = Expand-LauncherPath $txtVpx.Text
+      if ($cur -ne '' -and [System.IO.File]::Exists($cur)) { $dlg.InitialDirectory = [System.IO.Path]::GetDirectoryName($cur); $dlg.FileName = [System.IO.Path]::GetFileName($cur) }
+      if ($dlg.ShowDialog($form) -eq 'OK') { $txtVpx.Text = $dlg.FileName }
+    })
+    $pickFolder = {
+      param($box)
+      $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
+      $cur = Expand-LauncherPath $box.Text
+      if ($cur -ne '' -and [System.IO.Directory]::Exists($cur)) { $dlg.SelectedPath = $cur }
+      if ($dlg.ShowDialog($form) -eq 'OK') { $box.Text = $dlg.SelectedPath }
+    }
+    $btnTables.Add_Click({ & $pickFolder $txtTables })
+    $btnPics.Add_Click({ & $pickFolder $txtPics })
+
+    # ---- Display ----
+    [void](New-Label $tabDisplay (T 'd_lang') 12 14 260 22)
+    $cmbLang = New-Object System.Windows.Forms.ComboBox
+    $cmbLang.DropDownStyle = 'DropDownList'
+    $cmbLang.Location = New-Object System.Drawing.Point(290, 11); $cmbLang.Width = 200
+    $langFiles = @(Get-ChildItem -LiteralPath $Root -Filter '*.ini' -File | Where-Object {
+      $_.Name -ne 'launcher_settings.ini' -and (Select-String -LiteralPath $_.FullName -Pattern 'header_tables' -Quiet)
+    } | ForEach-Object { $_.Name })
+    if ($langFiles -notcontains $script:Cfg.language) { $langFiles += $script:Cfg.language }
+    foreach ($lf in $langFiles) { [void]$cmbLang.Items.Add($lf) }
+    $cmbLang.SelectedItem = $script:Cfg.language
+    $tabDisplay.Controls.Add($cmbLang)
+
+    [void](New-Label $tabDisplay (T 'd_rows') 12 46 260 22)
+    $cmbRows = New-Object System.Windows.Forms.ComboBox
+    $cmbRows.DropDownStyle = 'DropDownList'
+    $cmbRows.Location = New-Object System.Drawing.Point(290, 43); $cmbRows.Width = 80
+    for ($r = 3; $r -le 21; $r += 2) { [void]$cmbRows.Items.Add([string]$r) }
+    $rows = [Math]::Max(3, [Math]::Min(21, [int]$script:Cfg.visible_rows))
+    if ($rows % 2 -eq 0) { $rows-- }
+    $cmbRows.SelectedItem = [string]$rows
+    $tabDisplay.Controls.Add($cmbRows)
+
+    $chkEndless = New-Object System.Windows.Forms.CheckBox
+    $chkEndless.Text = T 'd_endless'; $chkEndless.AutoSize = $true
+    $chkEndless.Location = New-Object System.Drawing.Point(12, 76)
+    $chkEndless.Checked = $script:Cfg.endless_scroll
+    $tabDisplay.Controls.Add($chkEndless)
+
+    $chkEndlessF = New-Object System.Windows.Forms.CheckBox
+    $chkEndlessF.Text = T 'd_endless_f'; $chkEndlessF.AutoSize = $true
+    $chkEndlessF.Location = New-Object System.Drawing.Point(12, 98)
+    $chkEndlessF.Checked = $script:Cfg.endless_filters
+    $tabDisplay.Controls.Add($chkEndlessF)
+
+    [void](New-Label $tabDisplay (T 'd_preview') 12 128 260 22)
+    $cmbPrev = New-Object System.Windows.Forms.ComboBox
+    $cmbPrev.DropDownStyle = 'DropDownList'
+    $cmbPrev.Location = New-Object System.Drawing.Point(290, 125); $cmbPrev.Width = 200
+    $prevKeys = @('right', 'left', 'off')
+    [void]$cmbPrev.Items.Add((T 'd_right')); [void]$cmbPrev.Items.Add((T 'd_left')); [void]$cmbPrev.Items.Add((T 'd_off'))
+    $cmbPrev.SelectedIndex = [Math]::Max(0, $prevKeys.IndexOf($script:Cfg.preview))
+    $tabDisplay.Controls.Add($cmbPrev)
+
+    [void](New-Label $tabDisplay (T 'd_angle') 12 160 260 22)
+    $numAngle = New-Object System.Windows.Forms.NumericUpDown
+    $numAngle.Location = New-Object System.Drawing.Point(290, 157); $numAngle.Width = 80
+    $numAngle.Minimum = 0; $numAngle.Maximum = 60
+    $numAngle.Value = [Math]::Max(0, [Math]::Min(60, [int]$script:Cfg.preview_angle))
+    $tabDisplay.Controls.Add($numAngle)
+    [void](New-Label $tabDisplay (T 'd_angle_hint') 12 184 610 20 $null $GrayText)
+    $numAngle.Enabled = ($cmbPrev.SelectedIndex -ne 2)
+
+    [void](New-Label $tabDisplay (T 'd_world') 12 214 260 22)
+    $cmbWorld = New-Object System.Windows.Forms.ComboBox
+    $cmbWorld.DropDownStyle = 'DropDownList'
+    $cmbWorld.Location = New-Object System.Drawing.Point(290, 211); $cmbWorld.Width = 200
+    $cmbWorld.Width = 330
+    $worldKeys = @('sponge', 'cabinets', 'plain')
+    [void]$cmbWorld.Items.Add((T 'd_world_sponge')); [void]$cmbWorld.Items.Add((T 'd_world_cab')); [void]$cmbWorld.Items.Add((T 'd_world_plain'))
+    $cmbWorld.SelectedIndex = [Math]::Max(0, $worldKeys.IndexOf($script:Cfg.world))
+    $tabDisplay.Controls.Add($cmbWorld)
+    $cmbWorld.Add_SelectedIndexChanged({ $script:Cfg.world = $worldKeys[$cmbWorld.SelectedIndex]; Request-Save })
+
+    [void](New-Label $tabPaths (T 'd_media') 12 412 134 22)
+    $cmbMedia = New-Object System.Windows.Forms.ComboBox
+    $cmbMedia.DropDownStyle = 'DropDownList'
+    $cmbMedia.Location = New-Object System.Drawing.Point(150, 409); $cmbMedia.Width = 320
+    $mediaKeys = @('image', 'video')
+    [void]$cmbMedia.Items.Add((T 'd_media_image')); [void]$cmbMedia.Items.Add((T 'd_media_video'))
+    $cmbMedia.SelectedIndex = [Math]::Max(0, $mediaKeys.IndexOf($script:Cfg.preview_media))
+    $tabPaths.Controls.Add($cmbMedia)
+    $cmbMedia.Add_SelectedIndexChanged({ $script:Cfg.preview_media = $mediaKeys[$cmbMedia.SelectedIndex]; Request-Save })
+
+    [void](New-Label $tabDisplay (T 'd_scale') 12 246 270 22)
+    $cmbScale = New-Object System.Windows.Forms.ComboBox
+    $cmbScale.DropDownStyle = 'DropDownList'
+    $cmbScale.Location = New-Object System.Drawing.Point(290, 243); $cmbScale.Width = 200
+    $scaleKeys = @(1.0, 1.5, 2.0)
+    foreach ($it in (T 'd_scale_items').Split('|')) { [void]$cmbScale.Items.Add($it) }
+    $si = 0
+    for ($k = 0; $k -lt $scaleKeys.Count; $k++) { if ([Math]::Abs($scaleKeys[$k] - $script:Cfg.setup_scale) -lt 0.01) { $si = $k } }
+    $cmbScale.SelectedIndex = $si
+    $tabDisplay.Controls.Add($cmbScale)
+    $cmbScale.Add_SelectedIndexChanged({
+      if ($script:Loading) { return }
+      $script:Cfg.setup_scale = $scaleKeys[$cmbScale.SelectedIndex]
+      Save-Now
+      # rebuild the window in the new size
+      $script:StartTab = $script:Tabs.SelectedIndex
+      $script:Restart = $true
+      $form.Close()
+    })
+
+    [void](New-Label $tabDisplay (T 'd_psize') 12 278 270 22)
+    $cmbPSize = New-Object System.Windows.Forms.ComboBox
+    $cmbPSize.DropDownStyle = 'DropDownList'
+    $cmbPSize.Location = New-Object System.Drawing.Point(290, 275); $cmbPSize.Width = 200
+    $psizeKeys = @(1.0, 1.5)
+    foreach ($it in (T 'd_psize_items').Split('|')) { [void]$cmbPSize.Items.Add($it) }
+    $cmbPSize.SelectedIndex = $(if ($script:Cfg.preview_scale -gt 1.25) { 1 } else { 0 })
+    $tabDisplay.Controls.Add($cmbPSize)
+    [void](New-Label $tabDisplay (T 'd_psize_hint') 12 302 610 20 $null $GrayText)
+    $cmbPSize.Add_SelectedIndexChanged({ $script:Cfg.preview_scale = $psizeKeys[$cmbPSize.SelectedIndex]; Request-Save })
+
+    # Key repeat (seconds): three number fields
+    $repY = 330
+    foreach ($rk in @(@('shift_repeat', 'd_rep_shift'), @('ctrl_repeat', 'd_rep_ctrl'), @('repeat_delay', 'd_rep_delay'))) {
+      [void](New-Label $tabDisplay (T $rk[1]) 12 ($repY + 3) 340 22)
+      $num = New-Object System.Windows.Forms.NumericUpDown
+      $num.Location = New-Object System.Drawing.Point(360, $repY); $num.Width = 80
+      $num.DecimalPlaces = 2; $num.Increment = [decimal]0.05
+      $num.Minimum = 0; $num.Maximum = 5
+      $num.Value = [decimal][Math]::Max(0.0, [Math]::Min(5.0, [double]$script:Cfg[$rk[0]]))
+      $num.Tag = $rk[0]
+      $num.Add_ValueChanged({ param($sender, $ev) $script:Cfg[$sender.Tag] = [double]$sender.Value; Request-Save })
+      $tabDisplay.Controls.Add($num)
+      $repY += 30
+    }
+    [void](New-Label $tabDisplay (T 'd_rep_hint') 12 ($repY + 2) 610 20 $null $GrayText)
+
+    [void](New-Label $tabDisplay (T 'd_vfocus') 12 ($repY + 33) 340 22)
+    $numVFocus = New-Object System.Windows.Forms.NumericUpDown
+    $numVFocus.Location = New-Object System.Drawing.Point(360, ($repY + 30)); $numVFocus.Width = 80
+    $numVFocus.Minimum = 0; $numVFocus.Maximum = 120
+    $numVFocus.Value = [Math]::Max(0, [Math]::Min(120, [int]$script:Cfg.vpx_focus_seconds))
+    $numVFocus.Add_ValueChanged({ $script:Cfg.vpx_focus_seconds = [int]$numVFocus.Value; Request-Save })
+    $tabDisplay.Controls.Add($numVFocus)
+    [void](New-Label $tabDisplay (T 'd_vfocus_hint') 12 ($repY + 56) 610 20 $null $GrayText)
+
+    [void](New-Label $tabDisplay (T 'd_cab_folder') 12 ($repY + 88) 610 20)
+    $txtCab = New-TextBox $tabDisplay $script:Cfg.cabinet_textures 12 ($repY + 110) 560
+    $btnCab = New-Button $tabDisplay '...' 578 ($repY + 108) 44 26
+    $btnCab.Add_Click({ & $pickFolder $txtCab })
+    $txtCab.Add_TextChanged({ $script:Cfg.cabinet_textures = $txtCab.Text.Trim(); Request-Save })
+    [void](New-Label $tabDisplay (T 'd_cab_count') 12 ($repY + 145) 340 22)
+    $numCab = New-Object System.Windows.Forms.NumericUpDown
+    $numCab.Location = New-Object System.Drawing.Point(360, ($repY + 142)); $numCab.Width = 80
+    $numCab.Minimum = 1; $numCab.Maximum = 28
+    $numCab.Value = [Math]::Max(1, [Math]::Min(28, [int]$script:Cfg.cabinet_count))
+    $numCab.Add_ValueChanged({ $script:Cfg.cabinet_count = [int]$numCab.Value; Request-Save })
+    $tabDisplay.Controls.Add($numCab)
+    [void](New-Label $tabDisplay (T 'd_cab_size') 12 ($repY + 177) 340 22)
+    $numCabSize = New-Object System.Windows.Forms.NumericUpDown
+    $numCabSize.Location = New-Object System.Drawing.Point(360, ($repY + 174)); $numCabSize.Width = 80
+    $numCabSize.DecimalPlaces = 1; $numCabSize.Increment = [decimal]0.5
+    $numCabSize.Minimum = [decimal]0.5; $numCabSize.Maximum = 5
+    $numCabSize.Value = [decimal][Math]::Max(0.5, [Math]::Min(5.0, [double]$script:Cfg.cabinet_size))
+    $numCabSize.Add_ValueChanged({ $script:Cfg.cabinet_size = [double]$numCabSize.Value; Request-Save })
+    $tabDisplay.Controls.Add($numCabSize)
+
+    $cmbLang.Add_SelectedIndexChanged({
+      if ($script:Loading) { return }
+      $script:Cfg.language = [string]$cmbLang.SelectedItem
+      Save-Now
+      # rebuild the window in the new language
+      $script:StartTab = $script:Tabs.SelectedIndex
+      $script:Restart = $true
+      $form.Close()
+    })
+    $cmbRows.Add_SelectedIndexChanged({ $script:Cfg.visible_rows = [int]$cmbRows.SelectedItem; Request-Save })
+    $chkEndless.Add_CheckedChanged({ $script:Cfg.endless_scroll = $chkEndless.Checked; Request-Save })
+    $chkEndlessF.Add_CheckedChanged({ $script:Cfg.endless_filters = $chkEndlessF.Checked; Request-Save })
+    $cmbPrev.Add_SelectedIndexChanged({
+      $script:Cfg.preview = $prevKeys[$cmbPrev.SelectedIndex]
+      $numAngle.Enabled = ($cmbPrev.SelectedIndex -ne 2)
+      Request-Save
+    })
+    $numAngle.Add_ValueChanged({ $script:Cfg.preview_angle = [int]$numAngle.Value; Request-Save })
+
+    # ---- Filters ----
+    [void](New-Label $script:TabFilters (T 'f_hint') 10 10 620 48 $null $GrayText)
+    $script:Grid = New-Object System.Windows.Forms.DataGridView
+    $grid = $script:Grid
+    $grid.Location = New-Object System.Drawing.Point(10, 62)
+    $grid.Size = New-Object System.Drawing.Size(620, 590)
+    $grid.AllowUserToAddRows = $false
+    $grid.AllowUserToDeleteRows = $false
+    $grid.AllowUserToResizeRows = $false
+    $grid.AllowUserToOrderColumns = $false
+    $grid.RowHeadersVisible = $false
+    $grid.ScrollBars = 'Vertical'
+    $grid.SelectionMode = 'CellSelect'
+    $grid.MultiSelect = $false
+    $grid.EditMode = 'EditOnEnter'
+    $grid.BackgroundColor = [System.Drawing.SystemColors]::Window
+    $grid.ColumnHeadersHeightSizeMode = 'DisableResizing'
+    $grid.ColumnHeadersHeight = 28
+    $grid.RowTemplate.Height = 26
+
+    $colName = New-Object System.Windows.Forms.DataGridViewTextBoxColumn
+    $colName.Name = 'FName'; $colName.HeaderText = T 'c_name'
+    $colName.AutoSizeMode = 'Fill'; $colName.MinimumWidth = 90
+    [void]$grid.Columns.Add($colName)
+    for ($s = 0; $s -le 5; $s++) {
+      $cs = New-Object System.Windows.Forms.DataGridViewCheckBoxColumn
+      $cs.Name = "S$s"; $cs.HeaderText = "$s" + [char]0x2605; $cs.Width = 30
+      $cs.SortMode = 'NotSortable'
+      [void]$grid.Columns.Add($cs)
+    }
+    # Manufacturer: read-only text, a click opens the manufacturer dialog (several / all except)
+    $script:MfgColumn = New-Object System.Windows.Forms.DataGridViewTextBoxColumn
+    $script:MfgColumn.Name = 'Mfg'; $script:MfgColumn.HeaderText = (T 'c_mfg') + ' ...'; $script:MfgColumn.Width = 110
+    $script:MfgColumn.ReadOnly = $true
+    $script:MfgColumn.DefaultCellStyle.ForeColor = [System.Drawing.Color]::FromArgb(40, 70, 160)
+    $script:MfgColumn.ToolTipText = T 'mfg_title'
+    [void]$grid.Columns.Add($script:MfgColumn)
+    foreach ($def in @(@('From', 'c_from'), @('To', 'c_to'))) {
+      $cy = New-Object System.Windows.Forms.DataGridViewTextBoxColumn
+      $cy.Name = $def[0]; $cy.HeaderText = T $def[1]; $cy.Width = 46; $cy.MaxInputLength = 4
+      [void]$grid.Columns.Add($cy)
+    }
+    $colCount = New-Object System.Windows.Forms.DataGridViewTextBoxColumn
+    $colCount.Name = 'Count'; $colCount.HeaderText = T 'c_count'; $colCount.Width = 50; $colCount.ReadOnly = $true
+    $colCount.DefaultCellStyle.ForeColor = $GrayText
+    $colCount.DefaultCellStyle.Alignment = 'MiddleRight'
+    [void]$grid.Columns.Add($colCount)
+    foreach ($col in $grid.Columns) { $col.SortMode = 'NotSortable' }
+    $script:TabFilters.Controls.Add($grid)
+
+    foreach ($f in $script:Cfg.filters) { [void](Add-GridRow $f) }
+
+    # tick boxes and manufacturer choices count immediately, not only when leaving the cell
+    $script:ComboCommit = [System.EventHandler]{ [void]$script:Grid.CommitEdit([System.Windows.Forms.DataGridViewDataErrorContexts]::Commit) }
+    $grid.Add_CurrentCellDirtyStateChanged({
+      if ($script:Grid.IsCurrentCellDirty -and $script:Grid.CurrentCell -is [System.Windows.Forms.DataGridViewCheckBoxCell]) {
+        [void]$script:Grid.CommitEdit([System.Windows.Forms.DataGridViewDataErrorContexts]::Commit)
+      }
+    })
+    $grid.Add_EditingControlShowing({
+      param($s, $e)
+      if ($e.Control -is [System.Windows.Forms.ComboBox]) {
+        $e.Control.Remove_SelectionChangeCommitted($script:ComboCommit)
+        $e.Control.Add_SelectionChangeCommitted($script:ComboCommit)
+      }
+    })
+    $grid.Add_CellValueChanged({
+      param($s, $e)
+      if ($script:Loading -or $e.RowIndex -lt 0) { return }
+      $row = $script:Grid.Rows[$e.RowIndex]
+      if ($script:Grid.Columns[$e.ColumnIndex].Name -ne 'Count') {
+        Update-RowCount $row
+        Request-Save
+        if ($null -ne $script:Grid.CurrentCell -and $script:Grid.CurrentCell.RowIndex -eq $e.RowIndex) { Update-TableList }
+      }
+    })
+    $grid.Add_DataError({ param($s, $e) $e.ThrowException = $false })
+    $grid.Add_CellClick({
+      param($s, $e)
+      if ($e.RowIndex -lt 0 -or $e.ColumnIndex -lt 0) { return }
+      if ($script:Grid.Columns[$e.ColumnIndex].Name -ne 'Mfg') { return }
+      Edit-RowManufacturers $script:Grid.Rows[$e.RowIndex]
+    })
+    $script:LastRow = -1
+    $grid.Add_CurrentCellChanged({
+      if ($script:Loading) { return }
+      $cell = $script:Grid.CurrentCell
+      $r = if ($null -eq $cell) { -1 } else { $cell.RowIndex }
+      if ($r -ne $script:LastRow) { $script:LastRow = $r; Update-TableList }
+    })
+
+    $bx = 10; $by = 662
+    $bAdd  = New-Button $script:TabFilters (T 'b_add')  $bx $by 110; $bx += 118
+    $bDup  = New-Button $script:TabFilters (T 'b_dup')  $bx $by 110; $bx += 118
+    $bDel  = New-Button $script:TabFilters (T 'b_del')  $bx $by 110; $bx += 150
+    $bUp   = New-Button $script:TabFilters ((T 'b_up') + ' ' + [char]0x25B2) $bx $by 110; $bx += 118
+    $bDown = New-Button $script:TabFilters ((T 'b_down') + ' ' + [char]0x25BC) $bx $by 110
+
+    $bAdd.Add_Click({
+      [void]$script:Grid.EndEdit()
+      $i = Add-GridRow ([pscustomobject]@{ Name = (T 'new_filter'); Stars = 'all'; Mfg = 'all'; From = 0; To = 9999 })
+      Select-GridRow $i
+      $script:Grid.BeginEdit($true)
+      Request-Save
+    })
+    $bDup.Add_Click({
+      $cell = $script:Grid.CurrentCell
+      if ($null -eq $cell) { return }
+      [void]$script:Grid.EndEdit()
+      $f = Get-RowFilter $script:Grid.Rows[$cell.RowIndex]
+      $f.Name = $f.Name + ' (2)'
+      $i = Add-GridRow $f ($cell.RowIndex + 1)
+      Select-GridRow $i
+      Request-Save
+    })
+    $bDel.Add_Click({
+      $cell = $script:Grid.CurrentCell
+      if ($null -eq $cell) { return }
+      if ($script:Grid.Rows.Count -le 1) { [void][System.Windows.Forms.MessageBox]::Show($form, (T 'keep_one'), (T 'title')); return }
+      [void]$script:Grid.EndEdit()
+      $i = $cell.RowIndex
+      $script:Grid.Rows.RemoveAt($i)
+      Select-GridRow ([Math]::Min($i, $script:Grid.Rows.Count - 1))
+      Request-Save
+      Update-TableList
+    })
+    $bUp.Add_Click({ Move-GridRow -1 })
+    $bDown.Add_Click({ Move-GridRow 1 })
+
+    # ---------------- Right panel ----------------
+    $script:LblList = New-Label $form '' 674 14 420 22 $FontBold
+    $script:ChkMissing = New-Object System.Windows.Forms.CheckBox
+    $script:ChkMissing.Text = T 'only_missing'; $script:ChkMissing.AutoSize = $true
+    $script:ChkMissing.Location = New-Object System.Drawing.Point(674, 38)
+    $form.Controls.Add($script:ChkMissing)
+    $script:ChkMissing.Add_CheckedChanged({ Update-TableList })
+
+    $script:ListTables = New-Object System.Windows.Forms.ListView
+    $lv = $script:ListTables
+    $lv.Location = New-Object System.Drawing.Point(674, 64)
+    $lv.Size = New-Object System.Drawing.Size(420, 686)
+    $lv.View = 'Details'; $lv.FullRowSelect = $true; $lv.MultiSelect = $false; $lv.HideSelection = $false
+    [void]$lv.Columns.Add((T 'lv_title'), 138)
+    [void]$lv.Columns.Add((T 'lv_mfg'), 80)
+    [void]$lv.Columns.Add((T 'lv_year'), 40)
+    [void]$lv.Columns.Add((T 'lv_stars'), 76)
+    [void]$lv.Columns.Add((T 'lv_pic'), 64)
+    $form.Controls.Add($lv)
+    $lv.Add_SelectedIndexChanged({
+      if ($script:ListTables.SelectedItems.Count -gt 0) { Show-Picture $script:ListTables.SelectedItems[0].Tag }
+    })
+
+    # dark picture area like the launcher (2:3)
+    $picPanel = New-Object System.Windows.Forms.Panel
+    $picPanel.Location = New-Object System.Drawing.Point(1104, 64)
+    $picPanel.Size = New-Object System.Drawing.Size(276, 414)
+    $picPanel.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 30)
+    $form.Controls.Add($picPanel)
+    $script:Picture = New-Object System.Windows.Forms.PictureBox
+    $script:Picture.Dock = 'Fill'
+    $script:Picture.SizeMode = 'Zoom'
+    $picPanel.Controls.Add($script:Picture)
+    $script:LblPicMsg = New-Object System.Windows.Forms.Label
+    $script:LblPicMsg.Dock = 'Fill'
+    $script:LblPicMsg.TextAlign = 'MiddleCenter'
+    $script:LblPicMsg.ForeColor = [System.Drawing.Color]::FromArgb(200, 200, 200)
+    $script:LblPicMsg.BackColor = [System.Drawing.Color]::Transparent
+    $script:Picture.Controls.Add($script:LblPicMsg)
+    $script:LblPicName = New-Label $form '' 1104 486 276 40 $FontBold
+    $script:LblPicInfo = New-Label $form '' 1104 528 276 60 $null $GrayText
+
+    # ---------------- Bottom ----------------
+    $script:Status = New-Label $form (T 'ready') 12 758 650 20 $null ([System.Drawing.Color]::FromArgb(40, 130, 60))
+    [void](New-Label $form (T 'footer') 12 784 1360 20 $null $GrayText)
+
+    $script:Tabs.Add_SelectedIndexChanged({ $script:LastRow = -1; Update-TableList })
+    $form.Add_FormClosing({
+      [void]$script:Grid.EndEdit()
+      if ($script:SaveTimer.Enabled) { Save-Now }
+    })
+
+    Set-UiScale $form $script:Cfg.setup_scale
+
+    # initial state
+    if ($grid.Rows.Count -gt 0) { Select-GridRow 0 }
+    $script:Tabs.SelectedIndex = $script:StartTab
+    $script:Loading = $false
+    $script:LastRow = -1
+    Update-Steps
+    Update-TableList
+
+    [void]$form.ShowDialog()
+    $script:SaveTimer.Dispose()
+    $form.Dispose()
+  }
+} catch {
+  [void][System.Windows.Forms.MessageBox]::Show(
+    "Setup error:`r`n`r`n" + $_.Exception.Message + "`r`n`r`n" + $_.InvocationInfo.PositionMessage,
+    'VPX VR Launcher - Setup', 'OK', 'Error')
+}

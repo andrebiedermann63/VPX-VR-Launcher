@@ -1,0 +1,26 @@
+# Changelog
+
+## Version 19 – first public release
+
+The first version on GitHub. What it can do:
+
+- VR table list with filter column, endless scrolling, fast scrolling with Shift and letter jumps with Ctrl
+- Large preview panel (2:3 pictures or `.ogv` videos), 100 % or 150 %, with title, manufacturer, year and stars
+- Filters by stars, years and manufacturers (several manufacturers, or “all except”)
+- Star ratings in the headset, saved back to `tables.csv` (ANSI or UTF-8, the encoding is kept)
+- Three worlds: Menger Sponge with polished steel and gold balls, Flying Cabinets with golden wings, Plain Sky
+- Hand-off to VPX 10.8 (`-minimized -play`), focus guard for VPX, cleanup of helper programs (B2S, PinUP),
+  return to the launcher with keyboard focus
+- Settings window `Setup.bat` with paths, display, filter editor and table list with previews;
+  creates a shortcut with its own icon
+- English and German
+
+### Development history (versions 01–18)
+
+- 01–04: Godot 4 VR launcher with preview pictures, reliable return after a table, settings window, English names
+- 05–08: preview size 150 %, multi and “all except” manufacturer filters, version display, Shift/Ctrl key repeat,
+  focus guard for VPX
+- 09–11: experiments with the backglass in front and a launcher watchdog – rolled back to the behaviour of 08
+- 12–13: spheres drift through the sponge, outside a column around the player and the panels
+- 14–17: third world “Flying Cabinets” with textures, sizes, natural colors and golden wings
+- 18: the sponge spheres became polished steel and gold pinballs with reflections

@@ -31,7 +31,7 @@ the game is over, you are back in the launcher.
 - **Rate your tables** – give tables 0 to 5 stars right in the headset. Ratings are saved to `tables.csv` and work in the filters immediately.
 - **Three worlds** – chrome pinballs drifting through a Menger sponge, cabinets with golden wings circling around you (a tribute to the *Flying Toasters*), or a plain sky.
 - **Clean hand-off to VPX** – starts VPX straight into the table, keeps the focus on the game, closes helpers like B2S and PinUP afterwards and brings the launcher back with keyboard focus.
-- **Setup with preview** – `Setup.bat` sets paths, display and filters in one window, lists every table with its preview and finds missing pictures.
+- **Setup with preview** – `Setup.exe` sets paths, display and filters in one window, lists every table with its preview and finds missing pictures.
 - **Portable, English and German** – everything in one folder, settings in `launcher_settings.ini`. Languages are `.ini` files; another language is just another file.
 
 ## Three worlds
@@ -68,8 +68,8 @@ download them there and choose their folder in the setup (Display tab). Without 
 
 1. **Download** the latest zip from [Releases](https://github.com/andrebiedermann63/VPX-VR-Launcher/releases) and unpack it to a fixed place, e.g. next to Visual Pinball – not under “Program Files”.
 2. **Create your table list:** copy `tables.example.csv` to `tables.csv` and fill in your tables (see below).
-3. **Run `Setup.bat`:** choose the VPX program, the tables folder and the preview pictures, and add filters as you like.
-   On its first start the setup also creates the shortcut **VPX VR Launcher Setup** with its own icon.
+3. **Run `Setup.exe`** (yellow gear icon): choose the VPX program, the tables folder and the preview pictures, and add filters as you like.
+   `Setup.bat` does the same, if you prefer it.
 4. **Start** – click “Start launcher” in the setup or run `VPX_VR_Launcher.exe`, put on the headset, done.
 
 When you update to a new version, keep your own `launcher_settings.ini` and `tables.csv`.
@@ -99,9 +99,6 @@ Barracora (Williams 1981) v3.0.1.png
 Barracora (Williams 1981) v3.0.1.ogv
 ```
 
-The pictures and videos can be next to the tables or in their own folder (set in `Setup.bat`).
-The easiest way to create them is **[VPX VR Screenshot](https://github.com/andrebiedermann63/VPX-VR-Screenshot)**: it loads every table in VPX with a virtual VR headset and saves a picture or a short `.ogv` video automatically, always from the same camera, without putting on your headset ([download](https://github.com/andrebiedermann63/VPX-VR-Screenshot/releases/latest)).
-
 ![Setup: filter editor](docs/images/setup-filters.png)
 
 ## Building from source
@@ -111,7 +108,8 @@ The launcher is a [Godot 4.7](https://godotengine.org/) project with OpenXR; the
 1. Open `project.godot` in Godot 4.7 (with the Windows export templates installed).
 2. For testing in the editor, put a `tables.csv` and your `launcher_settings.ini` next to `project.godot`.
 3. *Project → Export → Windows Desktop* writes `build/VPX_VR_Launcher.exe`.
-4. Next to the exe go: `relaunch.ps1`, `launcher_setup.ps1`, `Setup.bat`, `launcher_settings.ini`, `english.ini`, `deutsch.ini`,
+4. `tools_setup_exe/build.sh` builds `Setup.exe` (a tiny Go program that starts the setup with its icon; needs Go 1.24+ and Python 3).
+5. Next to the exe go: `Setup.exe`, `relaunch.ps1`, `launcher_setup.ps1`, `Setup.bat`, `launcher_settings.ini`, `english.ini`, `deutsch.ini`,
    `version.txt`, `VPX_VR_Launcher.ico`, `VPX_VR_Launcher_Setup.ico`, `tables.example.csv` and `world/menger_sponge.bin`.
 
 How everything works in detail – settings keys, the preview loader, the worlds and the hand-off script –

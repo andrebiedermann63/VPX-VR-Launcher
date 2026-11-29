@@ -1,5 +1,12 @@
 # Changelog
 
+## Version 21
+
+- New **Setup.exe** with its own yellow gear icon: opens the settings window like `Setup.bat`, without a console window.
+  Source in `tools_setup_exe/` (small Go program, the icon is linked in as a Windows resource).
+- The shortcut “VPX VR Launcher Setup” of version 19 is no longer needed and is removed automatically.
+- `Setup.bat` still works as a fallback.
+
 ## Version 19 – first public release
 
 The first version on GitHub. What it can do:

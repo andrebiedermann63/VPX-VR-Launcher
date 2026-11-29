@@ -245,27 +245,12 @@ $Texts = @{
 function T([string]$key) { return $script:Lang[$key] }
 
 # Package version from version.txt (shown in the window title)
-# A .bat file cannot have its own icon. So the setup keeps a shortcut "VPX VR Launcher Setup"
-# next to itself, with the yellow setup icon. It is created on the first start and corrected
-# whenever the folder has moved (a shortcut stores full paths).
+# Version 19 created a shortcut "VPX VR Launcher Setup.lnk" with the setup icon. Since version 20
+# Setup.exe carries the icon itself, so that shortcut is removed again.
 function Update-SetupShortcut {
   try {
-    $ico = Join-Path $Root 'VPX_VR_Launcher_Setup.ico'
-    $ps1 = Join-Path $Root 'launcher_setup.ps1'
-    if (-not (Test-Path -LiteralPath $ico)) { return }
     $lnkPath = Join-Path $Root 'VPX VR Launcher Setup.lnk'
-    $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    $argLine = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "' + $ps1 + '"'
-    $shell = New-Object -ComObject WScript.Shell
-    $lnk = $shell.CreateShortcut($lnkPath)
-    if ((Test-Path -LiteralPath $lnkPath) -and $lnk.TargetPath -eq $psExe -and $lnk.Arguments -eq $argLine -and $lnk.IconLocation -eq ($ico + ',0')) { return }
-    $lnk.TargetPath = $psExe
-    $lnk.Arguments = $argLine
-    $lnk.WorkingDirectory = $Root
-    $lnk.IconLocation = $ico + ',0'
-    $lnk.WindowStyle = 7          # minimized: no console window flashing up
-    $lnk.Description = 'VPX VR Launcher - Setup'
-    $lnk.Save()
+    if (Test-Path -LiteralPath $lnkPath) { Remove-Item -LiteralPath $lnkPath -Force }
   } catch { }
 }
 
@@ -407,7 +392,7 @@ function Write-Settings {
   [void]$sb.Append(';' + $nl)
   [void]$sb.Append('; The image folder and the table folder can be the same folder.' + $nl)
   [void]$sb.Append(';   Images next to the .vpx files  ->  leave empty:  image_folder=' + $nl)
-  [void]$sb.Append(';   Images in their own folder     ->  set the path: image_folder=C:\vPinball\previews' + $nl)
+  [void]$sb.Append(';   Images in their own folder     ->  set the path: image_folder=I:\Games\VPinballX_BGFX\previews' + $nl)
   [void]$sb.Append('image_folder=' + $c.image_folder + $nl + $nl)
   [void]$sb.Append('[Settings]' + $nl)
   [void]$sb.Append('; Language file to load (english.ini or deutsch.ini)' + $nl)

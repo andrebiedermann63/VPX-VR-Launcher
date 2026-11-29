@@ -39,9 +39,9 @@ ffmpeg -i "Airborne (Capcom 1996) VR.mp4" -an -q:v 6 -g:v 64 "Airborne (Capcom 1
 
 Theora is decoded on the CPU; 1080 × 1620 is fine on a gaming PC, smaller is lighter.
 
-## Settings window (`Setup.bat`)
+## Settings window (`Setup.exe`)
 
-Double-click `Setup.bat` to open the settings window. It edits `launcher_settings.ini` for you and saves every change immediately. On its first start it also creates the shortcut **VPX VR Launcher Setup** next to it, with the yellow setup icon (a .bat file cannot have an icon); you can use that shortcut instead of Setup.bat, or copy it to the desktop.
+Double-click `Setup.exe` (yellow gear icon) to open the settings window. It edits `launcher_settings.ini` for you and saves every change immediately. `Setup.exe` only starts `launcher_setup.ps1` with PowerShell, exactly like `Setup.bat`, which still works as a fallback. Its source is in `tools_setup_exe/` (Go; `build.sh` rebuilds it and links the icon in as a Windows resource).
 
 - **Getting started:** checks the VPX program, `tables.csv`, the tables folder and the pictures, and can start the launcher.
 - **Paths:** VPX program, tables folder and pictures folder, with a tick box for "the pictures are in the tables folder".

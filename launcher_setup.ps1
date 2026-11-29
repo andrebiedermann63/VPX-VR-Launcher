@@ -407,7 +407,7 @@ function Write-Settings {
   [void]$sb.Append(';' + $nl)
   [void]$sb.Append('; The image folder and the table folder can be the same folder.' + $nl)
   [void]$sb.Append(';   Images next to the .vpx files  ->  leave empty:  image_folder=' + $nl)
-  [void]$sb.Append(';   Images in their own folder     ->  set the path: image_folder=I:\Games\VPinballX_BGFX\previews' + $nl)
+  [void]$sb.Append(';   Images in their own folder     ->  set the path: image_folder=C:\vPinball\previews' + $nl)
   [void]$sb.Append('image_folder=' + $c.image_folder + $nl + $nl)
   [void]$sb.Append('[Settings]' + $nl)
   [void]$sb.Append('; Language file to load (english.ini or deutsch.ini)' + $nl)

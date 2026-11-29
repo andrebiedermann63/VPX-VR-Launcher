@@ -1,0 +1,13 @@
+# Godot files and docs: LF
+* text=auto eol=lf
+
+# Windows scripts and settings: CRLF (PowerShell 5.1, cmd and Excel expect it)
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+*.ini  text eol=crlf
+*.csv  text eol=crlf
+
+# Binary
+*.ico  binary
+*.png  binary
+*.bin  binary

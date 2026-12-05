@@ -1,5 +1,17 @@
 # Changelog
 
+## Version 23
+
+- **Fixed:** in rare cases the launcher did not come back after a table – its window appeared for a few seconds
+  and disappeared. Cause: the sky shader did not compile since version 17 (`return` is not allowed in `sky()`),
+  and drawing a sky without a valid shader sometimes hung or crashed the launcher at its first VR frame.
+  Side effect of the fix: the golden wings now really mirror the “photo studio” and shine more.
+- **Safer ESC:** “hold ESC for 3 s to quit” is cancelled when the launcher loses the focus, and ESC presses in the
+  first 2.5 s after the start are ignored (the ESC that ended the table).
+- **Diagnostics:** `launcher.log` (start, OpenXR, focus and every quit with its reason) and
+  `relaunch_history.log` (all hand-offs, and when the launcher ends early, with its exit code) are kept over many runs.
+  Godot keeps 30 log files instead of 5.
+
 ## Version 21
 
 - New **Setup.exe** with its own yellow gear icon: opens the settings window like `Setup.bat`, without a console window.

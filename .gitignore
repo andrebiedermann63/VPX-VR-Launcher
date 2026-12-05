@@ -5,7 +5,20 @@
 
 # Personal files that the launcher writes or that hold your own data
 tables.csv
+launcher_settings.ini
 relaunch.log
+relaunch_history.log
+relaunch_history.old.log
+launcher.log
+launcher.old.log
 focus_debug.log
 missing_previews.txt
 VPX VR Launcher Setup.lnk
+
+# Private working notes (contain local paths)
+HANDOFF.md
+Prompt.md
+
+# Release build output (local test builds and the GitHub workflow)
+/release-build/
+*.zip

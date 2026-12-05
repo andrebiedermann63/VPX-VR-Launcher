@@ -119,13 +119,56 @@ var preview_tween: Tween
 
 func _notification(what):
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		get_tree().quit()
+		quit_launcher("window close request (Alt+F4, taskbar or Windows)")
+	elif what == NOTIFICATION_CRASH:
+		launcher_log("CRASH: Godot reports a crash, see godot.log for the backtrace")
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		focus_log("Godot: application focus IN")
+		launcher_log("focus IN")
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		focus_log("Godot: application focus OUT")
+		launcher_log("focus OUT")
 		shift_dir = 0
 		ctrl_dir = 0
+		# A key released while another window has the focus never reaches us. Without this,
+		# an ESC press could stay "held" and end the launcher after 3 s.
+		if is_holding_esc:
+			launcher_log("ESC hold cancelled (focus lost)")
+		is_holding_esc = false
+		esc_hold_time = 0.0
+
+
+# --- launcher.log -------------------------------------------------------------
+# Appends what happens at start, with OpenXR and when/why the launcher ends, so a rare
+# "launcher shows up and disappears" can be traced afterwards. Kept over many runs
+# (renamed to launcher.old.log at 1 MB).
+var _launcher_log: FileAccess = null
+
+func launcher_log(msg: String) -> void:
+	if _launcher_log == null:
+		var path := get_base_dir().path_join("launcher.log")
+		if FileAccess.file_exists(path):
+			var probe := FileAccess.open(path, FileAccess.READ)
+			var big := probe != null and probe.get_length() > 1024 * 1024
+			if probe:
+				probe.close()
+			if big:
+				DirAccess.rename_absolute(path, get_base_dir().path_join("launcher.old.log"))
+		if FileAccess.file_exists(path):
+			_launcher_log = FileAccess.open(path, FileAccess.READ_WRITE)
+			if _launcher_log:
+				_launcher_log.seek_end()
+		else:
+			_launcher_log = FileAccess.open(path, FileAccess.WRITE)
+		if _launcher_log == null:
+			return
+	_launcher_log.store_line("%s  %7.2f s  [%d]  %s" % [Time.get_datetime_string_from_system(false, true), Time.get_ticks_msec() / 1000.0, OS.get_process_id(), msg])
+	_launcher_log.flush()
+
+
+func quit_launcher(reason: String) -> void:
+	launcher_log("QUIT: " + reason)
+	get_tree().quit()
 
 # ---------------------------------------------------------------------------
 # Focus diagnostics: writes focus_debug.log next to the launcher.
@@ -163,8 +206,11 @@ func watch_focus(delta: float):
 	if focus_watch_time > FOCUS_WATCH_SECONDS:
 		focus_log("watch ended")
 
+const ESC_IGNORE_MS := 2500   # ESC presses this soon after the start are ignored
+
 func _ready():
 	get_tree().set_auto_accept_quit(false)
+	launcher_log("---- launcher start, args: " + " ".join(OS.get_cmdline_args()))
 
 	# 1. Load settings, language & data
 	load_ini()
@@ -172,6 +218,7 @@ func _ready():
 	load_csv()
 	load_last_state()
 	read_package_version()
+	launcher_log("version " + version_text() + ", " + str(all_tables.size()) + " tables, world " + world_style)
 	init_preview_loader()
 
 	# 2. Keep the window on top
@@ -241,8 +288,14 @@ func init_openxr_robust():
 	xr_interface = XRServer.find_interface("OpenXR")
 	if not xr_interface:
 		print("No OpenXR interface found.")
+		launcher_log("OpenXR: no interface found")
 		setup_desktop_camera()
 		return
+
+	# what the VR runtime does with our session (e.g. a runtime that ends it right away)
+	for sig in ["session_begun", "session_visible", "session_focussed", "session_stopping", "session_loss_pending", "instance_exiting"]:
+		if xr_interface.has_signal(sig):
+			xr_interface.connect(sig, launcher_log.bind("OpenXR: " + sig))
 
 	for attempt in range(6):
 		if not xr_interface.is_initialized():
@@ -251,10 +304,13 @@ func init_openxr_robust():
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 			get_viewport().use_xr = true
 			print("OpenXR active (attempt ", attempt + 1, ").")
+			launcher_log("OpenXR: initialized (attempt %d)" % (attempt + 1))
 			return
+		launcher_log("OpenXR: attempt %d failed" % (attempt + 1))
 		OS.delay_msec(250)
 
 	print("WARNING: OpenXR could not be initialized.")
+	launcher_log("OpenXR: could NOT be initialized, desktop view")
 	setup_desktop_camera()
 
 # Without a headset (e.g. testing in the editor): place the camera so both panels are visible
@@ -1405,10 +1461,18 @@ func _unhandled_input(event: InputEvent):
 		# Hold ESC for 3 seconds to exit
 		if event.keycode == KEY_ESCAPE:
 			if event.pressed:
+				if Time.get_ticks_msec() < ESC_IGNORE_MS:
+					# probably still the ESC that ended the table in VPX
+					if not event.echo:
+						launcher_log("ESC ignored (first %.1f s after the start)" % (ESC_IGNORE_MS / 1000.0))
+					return
 				if not is_holding_esc:
+					launcher_log("ESC pressed" + (" (key repeat)" if event.echo else ""))
 					is_holding_esc = true
 					esc_hold_time = 0.0
 			else:
+				if is_holding_esc:
+					launcher_log("ESC released after %.1f s" % esc_hold_time)
 				is_holding_esc = false
 				esc_hold_time = 0.0
 				if esc_exit_overlay:
@@ -1472,7 +1536,7 @@ func _unhandled_input(event: InputEvent):
 
 			# Quit immediately
 			if event.keycode == KEY_Q:
-				get_tree().quit()
+				quit_launcher("Q key")
 				return
 
 			# Navigation
@@ -1630,9 +1694,10 @@ func launch_table():
 
 	if OS.create_process("powershell.exe", args) <= 0:
 		push_error("PowerShell could not be started.")
+		launcher_log("ERROR: PowerShell could not be started for " + table_path)
 		return
 
-	get_tree().quit()
+	quit_launcher("table started: " + table_path)
 
 func _process(delta):
 	watch_focus(delta)
@@ -1648,7 +1713,7 @@ func _process(delta):
 			esc_exit_label.text = t("esc_exit_overlay", "EXITING LAUNCHER...\n\nHold for {seconds} more seconds").replace("{seconds}", "%.1f" % remaining)
 
 		if esc_hold_time >= 3.0:
-			get_tree().quit()
+			quit_launcher("ESC held for 3 s")
 	else:
 		if esc_exit_overlay and esc_exit_overlay.visible:
 			esc_exit_overlay.visible = false

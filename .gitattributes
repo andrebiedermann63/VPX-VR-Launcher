@@ -6,8 +6,11 @@
 *.ps1  text eol=crlf
 *.ini  text eol=crlf
 *.csv  text eol=crlf
+*.txt  text eol=crlf
 
 # Binary
 *.ico  binary
 *.png  binary
 *.bin  binary
+*.exe  binary
+*.tpz  binary

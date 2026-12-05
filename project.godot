@@ -16,6 +16,10 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="uid://cct2u4cif8ngl"
 config/windows_native_icon="res://VPX_VR_Launcher.ico"
 
+[debug]
+
+file_logging/max_log_files=30
+
 [display]
 
 window/stretch/mode="canvas_items"

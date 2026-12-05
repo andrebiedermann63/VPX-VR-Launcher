@@ -121,7 +121,9 @@ When you start a table, the launcher checks that VPX, the table and `relaunch.ps
 
 `relaunch.ps1` must sit next to `VPX_VR_Launcher.exe`. If it's missing, the launcher copies it there from the exported package (the export includes `*.ps1`).
 
-Every run writes `relaunch.log` next to the script. If the launcher doesn't come back or has no keyboard focus, that log shows which step failed.
+Every run writes `relaunch.log` next to the script (last run only) and appends to `relaunch_history.log` (all runs, renamed to `relaunch_history.old.log` at 1 MB). After the launcher has started, the script watches it for 60 s – only watching, it never restarts or closes anything – and logs if it ends early, with its exit code (0 = it quit normally; large values like 0xC0000005 = crash). If the launcher doesn't come back or has no keyboard focus, these logs show which step failed.
+
+The launcher itself appends to `launcher.log` (renamed to `launcher.old.log` at 1 MB): start, OpenXR attempts and session events, focus changes, ESC, and every quit with its reason (ESC held 3 s, Q, table started, window closed). Godot's own logs (30 kept) are in `%APPDATA%\Godot\app_userdata\VPX_VR_Launcher\logs`. For a bug report, these three are the files to send.
 
 You can test the script by hand, without the launcher:
 

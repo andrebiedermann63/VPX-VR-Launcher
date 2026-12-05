@@ -33,8 +33,19 @@ param(
 
 $log = Join-Path $PSScriptRoot "relaunch.log"
 Set-Content -Path $log -Value "" -Encoding UTF8
+# relaunch_history.log keeps all runs (renamed to relaunch_history.old.log at 1 MB), so a rare
+# problem can still be read after more tables were played.
+$historyLog = Join-Path $PSScriptRoot "relaunch_history.log"
+try {
+    if ((Test-Path -LiteralPath $historyLog) -and (Get-Item -LiteralPath $historyLog).Length -gt 1MB) {
+        Move-Item -LiteralPath $historyLog -Destination (Join-Path $PSScriptRoot "relaunch_history.old.log") -Force
+    }
+    Add-Content -Path $historyLog -Value ("==== {0} ====" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss")) -Encoding UTF8
+} catch { }
 function Log([string]$msg) {
-    Add-Content -Path $log -Value ("{0}  {1}" -f (Get-Date -Format "HH:mm:ss.fff"), $msg) -Encoding UTF8
+    $line = "{0}  {1}" -f (Get-Date -Format "HH:mm:ss.fff"), $msg
+    Add-Content -Path $log -Value $line -Encoding UTF8
+    try { Add-Content -Path $historyLog -Value $line -Encoding UTF8 } catch { }
 }
 
 # --- Settings from launcher_settings.ini (same folder) --------------------------
@@ -398,6 +409,8 @@ try {
     } else {
         $app = Start-Process -FilePath $Launcher -ArgumentList ('--path "{0}"' -f $ProjDir) -PassThru -ErrorAction Stop
     }
+    $null = $app.Handle   # keep the handle, so the exit code can be read later
+    $launcherStart = Get-Date
     Log "Launcher started (PID $($app.Id))"
 } catch {
     Log "ERROR starting the launcher: $($_.Exception.Message)"
@@ -412,7 +425,7 @@ $deadline = (Get-Date).AddSeconds(30)
 while ((Get-Date) -lt $deadline -and $hwnd -eq [IntPtr]::Zero) {
     Start-Sleep -Milliseconds 200
     $app.Refresh()
-    if ($app.HasExited) { Log "Launcher closed unexpectedly"; exit 1 }
+    if ($app.HasExited) { Log ("Launcher ENDED before its window appeared, after {0:N1} s, exit code {1}" -f ((Get-Date) - $launcherStart).TotalSeconds, $app.ExitCode); exit 1 }
     $h = [LauncherFocus]::FindProcessWindow($app.Id, $WindowTitle)
     if ($h -ne [IntPtr]::Zero) {
         $title = [LauncherFocus]::Describe($h)
@@ -462,3 +475,20 @@ while ((Get-Date) -lt $deadline) {
 }
 
 if ($ok) { Log "Launcher has the focus (after $attempt attempts)" } else { Log "WARNING: focus could not be set reliably" }
+
+# --- 6. Watch (only log, never act) --------------------------------------------------
+# If the launcher ends by itself within its first 60 seconds, note when and with which exit
+# code (0 = it quit normally, see launcher.log for the reason; large numbers like
+# 0xC0000005 = crash). Nothing is restarted or closed here.
+$watchEnd = $launcherStart.AddSeconds(60)
+while ((Get-Date) -lt $watchEnd) {
+    $app.Refresh()
+    if ($app.HasExited) {
+        $code = $app.ExitCode
+        $hex = if ($null -ne $code) { "0x{0:X8}" -f ([int64]$code -band 0xFFFFFFFF) } else { "unknown" }
+        Log ("Launcher ENDED after {0:N1} s, exit code {1} ({2})" -f ((Get-Date) - $launcherStart).TotalSeconds, $code, $hex)
+        break
+    }
+    Start-Sleep -Milliseconds 500
+}
+if (-not $app.HasExited) { Log "Launcher still running after 60 s - OK" }

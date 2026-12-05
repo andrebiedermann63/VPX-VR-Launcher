@@ -27,22 +27,24 @@ vec3 studio(vec3 d) {
 }
 
 void sky() {
+	// Note: Godot does not allow "return" in sky(), so this is an if/else (v17-v22 had a
+	// return here: the shader did not compile at all, see HANDOFF history 43).
 	vec3 d = normalize(EYEDIR);
 	if (AT_CUBEMAP_PASS && studio_reflections) {
 		COLOR = studio(d);
-		return;
-	}
-	vec3 col = mix(color_bottom, color_top, smoothstep(-0.6, 0.8, d.y));
+	} else {
+		vec3 col = mix(color_bottom, color_top, smoothstep(-0.6, 0.8, d.y));
 
-	vec3 p = d * star_scale;
-	vec3 cell = floor(p);
-	float h = hash(cell);
-	if (h < star_density) {
-		vec3 jitter = vec3(hash(cell + 11.3), hash(cell + 27.1), hash(cell + 41.7)) - 0.5;
-		float dd = length(p - (cell + 0.5 + jitter * 0.6));
-		float s = smoothstep(0.4, 0.0, dd);
-		vec3 sc = (hash(cell + 5.9) > 0.6) ? star_gold : star_white;
-		col += sc * s * (0.4 + 0.6 * hash(cell + 3.3));
+		vec3 p = d * star_scale;
+		vec3 cell = floor(p);
+		float h = hash(cell);
+		if (h < star_density) {
+			vec3 jitter = vec3(hash(cell + 11.3), hash(cell + 27.1), hash(cell + 41.7)) - 0.5;
+			float dd = length(p - (cell + 0.5 + jitter * 0.6));
+			float s = smoothstep(0.4, 0.0, dd);
+			vec3 sc = (hash(cell + 5.9) > 0.6) ? star_gold : star_white;
+			col += sc * s * (0.4 + 0.6 * hash(cell + 3.3));
+		}
+		COLOR = col;
 	}
-	COLOR = col;
 }

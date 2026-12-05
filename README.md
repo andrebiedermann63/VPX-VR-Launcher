@@ -72,7 +72,7 @@ download them there and choose their folder in the setup (Display tab). Without 
    `Setup.bat` does the same, if you prefer it.
 4. **Start** – click “Start launcher” in the setup or run `VPX_VR_Launcher.exe`, put on the headset, done.
 
-When you update to a new version, keep your own `launcher_settings.ini` and `tables.csv`.
+When you update to a new version, copy the new files over the old ones but keep your own `launcher_settings.ini` (skip that file). `tables.csv` is not part of the download.
 
 > **Windows SmartScreen:** on the first start Windows may show *“Windows protected your PC”*, because the exe is new and not signed.
 > This is normal for small open-source tools. Click **More info → Run anyway**. The complete source code is in this repository.
@@ -106,11 +106,16 @@ Barracora (Williams 1981) v3.0.1.ogv
 The launcher is a [Godot 4.7](https://godotengine.org/) project with OpenXR; the setup and the hand-off to VPX are PowerShell scripts.
 
 1. Open `project.godot` in Godot 4.7 (with the Windows export templates installed).
-2. For testing in the editor, put a `tables.csv` and your `launcher_settings.ini` next to `project.godot`.
+2. For testing in the editor, put a `tables.csv` and your own `launcher_settings.ini` next to `project.godot` (both are in `.gitignore`; the repository holds `launcher_settings.example.ini`).
 3. *Project → Export → Windows Desktop* writes `build/VPX_VR_Launcher.exe`.
 4. `tools_setup_exe/build.sh` builds `Setup.exe` (a tiny Go program that starts the setup with its icon; needs Go 1.24+ and Python 3).
-5. Next to the exe go: `Setup.exe`, `relaunch.ps1`, `launcher_setup.ps1`, `Setup.bat`, `launcher_settings.ini`, `english.ini`, `deutsch.ini`,
+5. Next to the exe go: `Setup.exe`, `relaunch.ps1`, `launcher_setup.ps1`, `Setup.bat`, `launcher_settings.example.ini` (as `launcher_settings.ini`), `english.ini`, `deutsch.ini`,
    `version.txt`, `VPX_VR_Launcher.ico`, `VPX_VR_Launcher_Setup.ico`, `tables.example.csv` and `world/menger_sponge.bin`.
+
+**Releases are built automatically** by GitHub Actions (`.github/workflows/release.yml`): when `version.txt` and
+`RELEASE-NOTES.md` agree on a new version, GitHub downloads Godot 4.7.2 with its export templates, exports the launcher,
+builds `Setup.exe`, packs `VPX-VR-Launcher-NN-Windows.zip` and publishes the release. The workflow can also be started by
+hand under *Actions* with “build only” to get the zip as a test download without publishing anything.
 
 How everything works in detail – settings keys, the preview loader, the worlds and the hand-off script –
 is described in [docs/TECHNICAL.md](docs/TECHNICAL.md).

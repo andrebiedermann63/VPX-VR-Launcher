@@ -1,0 +1,242 @@
+# Builds and publishes the VPX VR Launcher on GitHub.
+#
+# Release:   push to main that changes version.txt, RELEASE-NOTES.md or this file.
+#            Published only if the first line of RELEASE-NOTES.md is exactly
+#            <!-- VPX-VR-Launcher NN -->  with NN = the version in version.txt,
+#            and only if the release vNN does not exist yet. Otherwise the run ends quietly.
+# Test run:  Actions -> Release -> Run workflow, "build_only" ticked (default):
+#            builds the zip and offers it as a download (artifact), publishes nothing.
+
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - version.txt
+      - RELEASE-NOTES.md
+      - .github/workflows/release.yml
+  workflow_dispatch:
+    inputs:
+      build_only:
+        description: "Only build (test run): zip as a download, publish nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  APP_NAME: VPX-VR-Launcher          # zip name and release notes marker
+  APP_TITLE: VPX VR Launcher         # release title
+  GODOT_VERSION: "4.7.2"             # must match the Godot editor of the project
+  GODOT_STATUS: stable
+  GODOT_PRESET: Windows Desktop      # name in export_presets.cfg
+  GO_VERSION: "1.24"
+  MIN_LAUNCHER_MB: "40"              # sanity check for the exported exe
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      # ---------------------------------------------------------------- gate
+      - name: Read version and check the release gate
+        id: gate
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.build_only }}
+        run: |
+          $m = Select-String -Path version.txt -Pattern '^\s*version\s*=\s*(\d+)\s*$' | Select-Object -First 1
+          if (-not $m) { throw "version.txt has no line 'version=NN'" }
+          $v = $m.Matches[0].Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Version in version.txt: $v"
+
+          if ($env:BUILD_ONLY -eq 'true') {
+            Write-Host "Test run: build only, nothing will be published."
+            "go=true" >> $env:GITHUB_OUTPUT; "publish=false" >> $env:GITHUB_OUTPUT; exit 0
+          }
+
+          gh release view "v$v" --repo "$env:GITHUB_REPOSITORY" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release v$v already exists - nothing to do."
+            "go=false" >> $env:GITHUB_OUTPUT; exit 0
+          }
+
+          $first = ''
+          if (Test-Path RELEASE-NOTES.md) { $first = (Get-Content RELEASE-NOTES.md -TotalCount 1 -Encoding UTF8).Trim().TrimStart([char]0xFEFF) }
+          $expected = "<!-- $env:APP_NAME $v -->"
+          if ($first -ne $expected) {
+            Write-Host "RELEASE-NOTES.md is not released for version $v (first line '$first', expected '$expected') - skipping."
+            "go=false" >> $env:GITHUB_OUTPUT; exit 0
+          }
+          "go=true" >> $env:GITHUB_OUTPUT; "publish=true" >> $env:GITHUB_OUTPUT
+          exit 0
+
+      # ---------------------------------------------------------------- Godot
+      - name: Cache Godot and export templates
+        if: steps.gate.outputs.go == 'true'
+        id: godot-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}\godot
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_STATUS }}-win64-v1
+
+      - name: Download Godot and export templates
+        if: steps.gate.outputs.go == 'true' && steps.godot-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $tag  = "$env:GODOT_VERSION-$env:GODOT_STATUS"
+          $base = "https://github.com/godotengine/godot/releases/download/$tag"
+          $dir  = Join-Path $env:RUNNER_TEMP 'godot'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Write-Host "Downloading Godot $tag editor ..."
+          Invoke-WebRequest "$base/Godot_v$($tag)_win64.exe.zip" -OutFile "$dir\editor.zip"
+          Expand-Archive "$dir\editor.zip" -DestinationPath $dir -Force
+          Remove-Item "$dir\editor.zip"
+          Write-Host "Downloading export templates ..."
+          Invoke-WebRequest "$base/Godot_v$($tag)_export_templates.tpz" -OutFile "$dir\templates.tpz"
+          Get-ChildItem $dir | Format-Table Name, Length
+
+      - name: Install export templates
+        if: steps.gate.outputs.go == 'true'
+        shell: pwsh
+        run: |
+          $dir  = Join-Path $env:RUNNER_TEMP 'godot'
+          $dest = Join-Path $env:APPDATA "Godot\export_templates\$env:GODOT_VERSION.$env:GODOT_STATUS"
+          $tmp  = Join-Path $env:RUNNER_TEMP 'tpz'
+          Copy-Item "$dir\templates.tpz" "$env:RUNNER_TEMP\templates.zip"
+          Expand-Archive "$env:RUNNER_TEMP\templates.zip" -DestinationPath $tmp -Force
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          Copy-Item "$tmp\templates\*" $dest -Recurse -Force
+          if (-not (Test-Path "$dest\windows_release_x86_64.exe")) {
+            Get-ChildItem $dest | Format-Table Name
+            throw "windows_release_x86_64.exe is missing in the export templates"
+          }
+          Write-Host "Export templates installed in $dest"
+
+      - name: Export the launcher with Godot
+        if: steps.gate.outputs.go == 'true'
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'godot'
+          $godot = Get-ChildItem $dir -Filter "Godot_v*_win64_console.exe" | Select-Object -First 1
+          if (-not $godot) { $godot = Get-ChildItem $dir -Filter "Godot_v*_win64.exe" | Select-Object -First 1 }
+          if (-not $godot) { throw "Godot editor not found in $dir" }
+          New-Item -ItemType Directory -Force build | Out-Null
+          Write-Host "Importing the project ..."
+          & $godot.FullName --headless --path . --import
+          Write-Host "Exporting preset '$env:GODOT_PRESET' (release, no debug) ..."
+          & $godot.FullName --headless --path . --export-release "$env:GODOT_PRESET" "$PWD\build\VPX_VR_Launcher.exe"
+          $exe = Get-Item build\VPX_VR_Launcher.exe -ErrorAction SilentlyContinue
+          if (-not $exe) { throw "Godot did not write build\VPX_VR_Launcher.exe" }
+          $mb = [math]::Round($exe.Length / 1MB, 1)
+          Write-Host "VPX_VR_Launcher.exe: $mb MB"
+          if ($mb -lt [double]$env:MIN_LAUNCHER_MB) { throw "VPX_VR_Launcher.exe is only $mb MB - the export looks incomplete" }
+          exit 0
+
+      # ---------------------------------------------------------------- Setup.exe
+      - name: Set up Go
+        if: steps.gate.outputs.go == 'true'
+        uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+
+      - name: Set up Python
+        if: steps.gate.outputs.go == 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Build Setup.exe
+        if: steps.gate.outputs.go == 'true'
+        shell: pwsh
+        working-directory: tools_setup_exe
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: |
+          python make_syso.py ..\VPX_VR_Launcher_Setup.ico rsrc_windows_amd64.syso
+          if ($LASTEXITCODE -ne 0) { throw "make_syso.py failed" }
+          go build -trimpath -ldflags "-s -w -H windowsgui" -o ..\build\Setup.exe .
+          if ($LASTEXITCODE -ne 0) { throw "go build failed" }
+          Remove-Item rsrc_windows_amd64.syso
+          Write-Host ("Setup.exe: {0:N0} bytes" -f (Get-Item ..\build\Setup.exe).Length)
+
+      # ---------------------------------------------------------------- package
+      - name: Pack the release zip
+        if: steps.gate.outputs.go == 'true'
+        id: pack
+        shell: pwsh
+        run: |
+          $v = '${{ steps.gate.outputs.version }}'
+          $stage = Join-Path $PWD 'release-build\VPX_VR_Launcher'
+          New-Item -ItemType Directory -Force "$stage\world" | Out-Null
+          Copy-Item build\VPX_VR_Launcher.exe, build\Setup.exe $stage
+          Copy-Item Setup.bat, relaunch.ps1, launcher_setup.ps1, english.ini, deutsch.ini, version.txt, `
+                    VPX_VR_Launcher.ico, VPX_VR_Launcher_Setup.ico, tables.example.csv, LICENSE $stage
+          Copy-Item launcher_settings.example.ini "$stage\launcher_settings.ini"
+          Copy-Item world\menger_sponge.bin "$stage\world\"
+          # README.txt with the version number, Windows line endings
+          $readme = (Get-Content release\README.txt -Raw -Encoding UTF8).Replace('{VERSION}', $v) -replace "`r?`n", "`r`n"
+          [IO.File]::WriteAllText("$stage\README.txt", $readme, (New-Object Text.UTF8Encoding($false)))
+
+          $zipName = "$env:APP_NAME-$v-Windows.zip"
+          $zip = Join-Path $PWD "release-build\$zipName"
+          Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal -Force
+
+          # check that everything important is really in the zip
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $z = [IO.Compression.ZipFile]::OpenRead($zip)
+          $names = $z.Entries | ForEach-Object { $_.FullName -replace '\\', '/' }
+          $z.Dispose()
+          $required = 'VPX_VR_Launcher.exe','Setup.exe','Setup.bat','relaunch.ps1','launcher_setup.ps1',
+                      'launcher_settings.ini','english.ini','deutsch.ini','version.txt','README.txt',
+                      'world/menger_sponge.bin'
+          $missing = $required | Where-Object { "VPX_VR_Launcher/$_" -notin $names }
+          if ($missing) { throw "Missing in the zip: $($missing -join ', ')" }
+          $names | ForEach-Object { Write-Host "  $_" }
+          Write-Host ("{0}: {1:N1} MB" -f $zipName, ((Get-Item $zip).Length / 1MB))
+          "zip=$zip" >> $env:GITHUB_OUTPUT
+          "zip_name=$zipName" >> $env:GITHUB_OUTPUT
+
+      # ---------------------------------------------------------------- test run
+      - name: Offer the zip as a download (test run)
+        if: steps.gate.outputs.go == 'true' && steps.gate.outputs.publish != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.pack.outputs.zip_name }}
+          path: ${{ steps.pack.outputs.zip }}
+          retention-days: 14
+
+      # ---------------------------------------------------------------- publish
+      - name: Publish the release
+        if: steps.gate.outputs.publish == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = '${{ steps.gate.outputs.version }}'
+          # release text = RELEASE-NOTES.md without its first (marker) line
+          $lines = Get-Content RELEASE-NOTES.md -Encoding UTF8
+          ($lines | Select-Object -Skip 1) -join "`n" | Set-Content -Path "$env:RUNNER_TEMP\notes.md" -Encoding UTF8
+          gh release create "v$v" "${{ steps.pack.outputs.zip }}" `
+            --repo "$env:GITHUB_REPOSITORY" `
+            --title "$env:APP_TITLE $v" `
+            --notes-file "$env:RUNNER_TEMP\notes.md" `
+            --target "$env:GITHUB_SHA" `
+            --latest
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
+          Write-Host "Published v$v"

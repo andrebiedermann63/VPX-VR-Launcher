@@ -12,7 +12,15 @@ const WorldCabinets = preload("res://world/world_cabinets.gd")
 var xr_interface: XRInterface
 
 # Paths & settings from launcher_settings.ini
-var vpx_exe_path: String = ""
+var vpx_exe_path: String = ""   # = variant A (kept for older code paths)
+# VPX variants A-D: each table in tables.csv names one (column "VPX"); empty = A.
+# Keys in launcher_settings.ini: vpx_exe_a..d, vpx_args_a..d, vpx_label_a..d
+# (older files: vpx_exe / vpx_arguments = variant A). The arguments are read by relaunch.ps1.
+const VPX_VARIANTS := ["A", "B", "C", "D"]
+var vpx_variants := {
+	"A": {"exe": "", "label": ""}, "B": {"exe": "", "label": ""},
+	"C": {"exe": "", "label": ""}, "D": {"exe": "", "label": ""},
+}
 var table_folder_path: String = ""
 var image_folder_path: String = ""   # empty = table folder
 var preview_side: int = 1            # 1 = right, -1 = left, 0 = off
@@ -741,6 +749,10 @@ func update_preview():
 		meta_text += "  ·  " + str(t_row["year"])
 	if t_row["stars"] > 0:
 		meta_text += "  ·  " + "★".repeat(t_row["stars"])
+	# which VPX the table starts with, e.g. "VPX C · 10.9"
+	var vk := table_variant(t_row)
+	var vlabel: String = vpx_variants[vk]["label"] if vpx_variants.has(vk) else ""
+	meta_text += "  ·  VPX " + vk + (" · " + vlabel if not vlabel.is_empty() else "")
 	set_caption_text(preview_caption_meta, meta_text)
 
 	var path = preview_loader.find_image(t_row["filename"])
@@ -981,8 +993,13 @@ func load_ini():
 		# [Paths] and [Settings]. The key decides, not the section.
 		# The German names of older files (sprache, bilder_ordner, ...) are still understood.
 		match key:
-			"vpx_exe":
+			"vpx_exe", "vpx_exe_a":
 				vpx_exe_path = val
+				vpx_variants["A"]["exe"] = val
+			"vpx_exe_b", "vpx_exe_c", "vpx_exe_d":
+				vpx_variants[key.right(1).to_upper()]["exe"] = val
+			"vpx_label_a", "vpx_label_b", "vpx_label_c", "vpx_label_d":
+				vpx_variants[key.right(1).to_upper()]["label"] = val
 			"table_folder":
 				table_folder_path = val
 			"image_folder", "preview_folder", "bilder_ordner":
@@ -1156,12 +1173,18 @@ func csv_field(v: String) -> String:
 		return '"' + v.replace('"', '""') + '"'
 	return v
 
+# Columns: Title;Manufacturer;Year;Filename;Stars;VPX[;more columns]
+# "VPX" (variant A-D) is optional; older files without it still work (empty = A).
+# Columns the launcher does not know are kept as they are when the file is written back.
+var csv_extra_headers := PackedStringArray()
+
 func load_csv():
 	var csv_file = get_base_dir().path_join("tables.csv")
 	if not FileAccess.file_exists(csv_file) and FileAccess.file_exists("res://tables.csv"):
 		csv_file = "res://tables.csv"
 
 	all_tables.clear()
+	csv_extra_headers = PackedStringArray()
 	if not FileAccess.file_exists(csv_file):
 		return
 	var res := read_text_auto(csv_file)
@@ -1169,24 +1192,43 @@ func load_csv():
 	print("tables.csv read as ", csv_encoding)
 
 	var is_header = true
+	var vpx_col := -1
+	var extra_cols: Array[int] = []
 	for line in res["text"].replace("\r\n", "\n").replace("\r", "\n").split("\n"):
 		if line.strip_edges().is_empty():
 			continue
 		if is_header:
 			is_header = false
+			var head := parse_csv_line(line)
+			for i in range(5, head.size()):
+				var h := head[i].strip_edges()
+				if h.to_lower() == "vpx" and vpx_col < 0:
+					vpx_col = i
+				elif not h.is_empty():
+					extra_cols.append(i)
+					csv_extra_headers.append(h)
 			continue
 		var row := parse_csv_line(line)
 		if row.size() >= 5:
 			var fn = row[3].strip_edges()
 			if not fn.to_lower().ends_with(".vpx"):
 				fn += ".vpx"
+			var variant := ""
+			if vpx_col >= 0 and row.size() > vpx_col:
+				variant = row[vpx_col].strip_edges().to_upper()
+			var extra := PackedStringArray()
+			for c in extra_cols:
+				extra.append(row[c] if row.size() > c else "")
 			all_tables.append({
 				"title": row[0].strip_edges(),
 				"manufacturer": row[1].strip_edges(),
 				"year": int(row[2].strip_edges()),
 				"filename": fn,
-				"stars": int(row[4].strip_edges())
+				"stars": int(row[4].strip_edges()),
+				"vpx": variant,
+				"extra": extra
 			})
+	print("tables.csv: ", all_tables.size(), " tables, VPX column ", "found" if vpx_col >= 0 else "not present (all tables use variant A)")
 
 func save_csv():
 	var csv_file = get_base_dir().path_join("tables.csv")
@@ -1194,15 +1236,22 @@ func save_csv():
 		csv_file = "res://tables.csv"
 
 	# Same encoding as the file had, Windows line endings (Excel-friendly)
-	var lines := PackedStringArray(["Title;Manufacturer;Year;Filename;Stars"])
+	var header := PackedStringArray(["Title", "Manufacturer", "Year", "Filename", "Stars", "VPX"])
+	for h in csv_extra_headers:
+		header.append(csv_field(h))
+	var lines := PackedStringArray([";".join(header)])
 	for t_item in all_tables:
-		lines.append("%s;%s;%d;%s;%d" % [
+		var line := "%s;%s;%d;%s;%d;%s" % [
 			csv_field(t_item["title"]),
 			csv_field(t_item["manufacturer"]),
 			t_item["year"],
 			csv_field(t_item["filename"]),
-			t_item["stars"]
-		])
+			t_item["stars"],
+			csv_field(t_item.get("vpx", ""))
+		]
+		for x in t_item.get("extra", PackedStringArray()):
+			line += ";" + csv_field(x)
+		lines.append(line)
 	var data := encode_text("\r\n".join(lines) + "\r\n", csv_encoding)
 
 	var file = FileAccess.open(csv_file, FileAccess.WRITE)
@@ -1651,6 +1700,40 @@ func get_relaunch_script() -> String:
 			return path
 	return ""
 
+# VPX variant of a table: its letter from tables.csv, empty = A
+func table_variant(table: Dictionary) -> String:
+	var v: String = str(table.get("vpx", "")).strip_edges().to_upper()
+	return "A" if v.is_empty() else v
+
+
+# Short message in the headset (e.g. a table that cannot be started), disappears by itself
+var info_overlay: PanelContainer
+var info_label: Label
+var info_time := 0.0
+
+func show_info(text: String) -> void:
+	if info_overlay == null:
+		info_overlay = PanelContainer.new()
+		info_overlay.size = Vector2(1100, 240)
+		info_overlay.position = Vector2(410, 420)
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.1, 0.08, 0.02, 0.95)
+		st.set_border_width_all(4)
+		st.border_color = Color(1.0, 0.75, 0.2)
+		st.set_corner_radius_all(16)
+		info_overlay.add_theme_stylebox_override("panel", st)
+		info_label = Label.new()
+		info_label.add_theme_font_size_override("font_size", 30)
+		info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		info_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_overlay.add_child(info_label)
+		sub_viewport.add_child(info_overlay)
+	info_label.text = text
+	info_overlay.visible = true
+	info_time = 5.0
+
+
 func launch_table():
 	if displayed_tables.is_empty():
 		return
@@ -1663,11 +1746,24 @@ func launch_table():
 	if not fn.to_lower().ends_with(".vpx"):
 		fn += ".vpx"
 	var table_path = to_win_path(table_folder_path) + "\\" + fn
-	var vpx_exe = to_win_path(vpx_exe_path)
+	var variant := table_variant(table)
+	var vpx_exe := ""
+	if vpx_variants.has(variant):
+		vpx_exe = to_win_path(vpx_variants[variant]["exe"])
 
 	# Check first: better stay in the launcher than start into nothing
+	if not vpx_variants.has(variant):
+		show_info(t("vpx_variant_unknown", "Unknown VPX variant {variant} for this table.\nUse A, B, C or D in tables.csv (column VPX).").replace("{variant}", variant))
+		launcher_log("NOT started: unknown VPX variant '%s' for %s" % [variant, fn])
+		return
+	if vpx_exe.is_empty():
+		show_info(t("vpx_variant_missing", "VPX variant {variant} is not set up.\nChoose its program in Setup (Paths).").replace("{variant}", variant))
+		launcher_log("NOT started: VPX variant %s has no program, table %s" % [variant, fn])
+		return
 	if not FileAccess.file_exists(vpx_exe.replace("\\", "/")):
 		push_error("VPX not found: " + vpx_exe)
+		show_info(t("vpx_exe_not_found", "VPX program of variant {variant} not found:\n{path}").replace("{variant}", variant).replace("{path}", vpx_exe))
+		launcher_log("NOT started: VPX program of variant %s not found: %s" % [variant, vpx_exe])
 		return
 	if not FileAccess.file_exists(table_path.replace("\\", "/")):
 		push_error("Table not found: " + table_path)
@@ -1686,6 +1782,7 @@ func launch_table():
 		"-WindowStyle", "Hidden",
 		"-File", to_win_path(ProjectSettings.globalize_path(script_path)),
 		"-VpxExe", vpx_exe,
+		"-Variant", variant,
 		"-Table", table_path,
 		"-Launcher", to_win_path(OS.get_executable_path()),
 	])
@@ -1697,9 +1794,13 @@ func launch_table():
 		launcher_log("ERROR: PowerShell could not be started for " + table_path)
 		return
 
-	quit_launcher("table started: " + table_path)
+	quit_launcher("table started with VPX variant %s: %s" % [variant, table_path])
 
 func _process(delta):
+	if info_time > 0.0:
+		info_time -= delta
+		if info_time <= 0.0 and info_overlay:
+			info_overlay.visible = false
 	watch_focus(delta)
 	process_video(delta)
 	process_key_repeat(delta)

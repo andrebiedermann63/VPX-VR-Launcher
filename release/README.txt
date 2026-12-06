@@ -3,8 +3,9 @@ by Speedygonzales - https://github.com/andrebiedermann63/VPX-VR-Launcher
 
 1. Copy this folder to a fixed place, e.g. next to Visual Pinball (not under "Program Files").
 2. Copy tables.example.csv to tables.csv and enter your tables:
-   Title;Manufacturer;Year;Filename;Stars
-3. Run Setup.exe (yellow gear icon): choose the VPX program, the tables folder and the preview pictures.
+   Title;Manufacturer;Year;Filename;Stars;VPX
+   (VPX = which VPX program the table starts with: A-D, empty = A)
+3. Run Setup.exe (yellow gear icon): choose the VPX program(s), the tables folder and the preview pictures.
 4. Start the launcher from the setup or with VPX_VR_Launcher.exe and put on the headset.
 
 Updating: copy the new files over the old ones, but do NOT overwrite your own

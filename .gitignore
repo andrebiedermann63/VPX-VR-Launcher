@@ -5,6 +5,7 @@
 
 # Personal files that the launcher writes or that hold your own data
 tables.csv
+tables.before-vpx.csv
 launcher_settings.ini
 relaunch.log
 relaunch_history.log

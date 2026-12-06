@@ -59,6 +59,14 @@ Note: the setup window rewrites `launcher_settings.ini` with its standard commen
 
 `version.txt` holds the version as a whole number (`version=19`). The launcher shows it bottom left, the setup window in its title.
 
+## tables.csv columns
+
+`Title;Manufacturer;Year;Filename;Stars;VPX`. `VPX` (variant A–D) is optional; tables without it start with A.
+Columns the launcher and the setup do not know are kept when they write the file back (stars, variants).
+When the setup opens a `tables.csv` without the column `VPX`, it adds it once and sets every table to `A`.
+A table with a variant whose program is not set up (or not found) is not started; the launcher shows a message
+in the headset, and step 1 of the setup's *Getting started* tab lists such variants.
+
 ## tables.csv encoding
 
 `tables.csv` may be saved by Excel as "CSV (Trennzeichen-getrennt)" (Windows-1252/ANSI) or as "CSV UTF-8". Both the launcher and the setup window detect which one it is, and the launcher writes star changes back in the same encoding, so Excel keeps showing special characters (– ü é) correctly.
@@ -67,7 +75,9 @@ Note: the setup window rewrites `launcher_settings.ini` with its standard commen
 
 | Key | Section | Values |
 |---|---|---|
-| `vpx_exe` | `[Paths]` | Path to `VPinballX_BGFX64.exe` |
+| `vpx_exe_a` … `vpx_exe_d` | `[Paths]` | VPX programs of the variants A–D. A is used by tables without a variant. Older files: `vpx_exe` = A |
+| `vpx_args_a` … `vpx_args_d` | `[Paths]` | Start options per variant (read by `relaunch.ps1`), empty = `-minimized -play`. Older files: `vpx_arguments` = A |
+| `vpx_label_a` … `vpx_label_d` | `[Paths]` | Name of the variant, only for you (setup and caption in the launcher) |
 | `table_folder` | `[Paths]` | Folder with the `.vpx` files |
 | `image_folder` | `[Paths]` | Folder with the pictures. Empty = table folder. Relative paths are resolved from the launcher folder. |
 | `language` | `[Settings]` | `english.ini` (default) or `deutsch.ini` |
@@ -114,7 +124,7 @@ The main list panel is unchanged (2.4 × 1.35 m). The preview is a separate 0.9 
 
 When you start a table, the launcher checks that VPX, the table and `relaunch.ps1` exist. If one is missing, it stays open instead of closing into nothing. Otherwise it starts `relaunch.ps1` hidden and closes. The script then:
 
-1. starts VPX with the table (options `vpx_arguments`, default `-minimized -play`) and waits until VPX closes. If VPX stays open in its editor after the table (regular VPX 10.8), it closes VPX (`close_vpx_editor=true`),
+1. starts VPX with the table: program of the table's variant (passed by the launcher with `-VpxExe` and `-Variant`), options `vpx_args_<variant>` (default `-minimized -play`) and waits until VPX closes. If VPX stays open in its editor after the table (regular VPX 10.8), it closes VPX (`close_vpx_editor=true`),
 2. ends helper programs the table left running (`helper_processes`, default PinUpPlayer, PinUpDisplay, B2SBackglassServerEXE) after giving them 3 seconds; programs that were already running before the table are never touched. Then it waits 1 second so the VR runtime releases the headset,
 3. starts the launcher again,
 4. brings the launcher window to the front and **checks** that it really is in front, retrying for a few seconds (click into the window center only as a last resort).

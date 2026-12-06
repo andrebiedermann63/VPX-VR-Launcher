@@ -5,7 +5,8 @@
 #       -VpxExe "...\VPinballX_BGFX64.exe" -Table "...\tables\X.vpx" -Launcher "...\VPX_VR_Launcher.exe" [-ProjDir "..."]
 #
 # Steps:
-#   1. Start VPX with the table (options from launcher_settings.ini: vpx_arguments)
+#   1. Start VPX with the table (program from the launcher, options from launcher_settings.ini:
+#      vpx_args_a..d for the table's VPX variant; older files: vpx_arguments)
 #   2. Wait until VPX closes. If VPX stays open in its editor after the table
 #      (VPX 10.8 without -minimized), close it (close_vpx_editor=true)
 #       While VPX runs, every new VPX dialog (e.g. a VBScript "Script Runtime Error")
@@ -24,6 +25,7 @@
 
 param(
     [Parameter(Mandatory = $true)][string]$VpxExe,
+    [string]$Variant = "A",
     [Parameter(Mandatory = $true)][string]$Table,
     [Parameter(Mandatory = $true)][string]$Launcher,
     [string]$ProjDir = "",
@@ -50,6 +52,11 @@ function Log([string]$msg) {
 
 # --- Settings from launcher_settings.ini (same folder) --------------------------
 $VpxArgs = "-minimized -play"
+$Variant = $Variant.Trim().ToUpper()
+if ($Variant -notmatch '^[A-D]$') { $Variant = "A" }
+$argsKey = "vpx_args_" + $Variant.ToLower()
+$legacyArgs = ""
+$variantArgs = ""
 $CloseEditor = $true
 $FocusSeconds = 20
 $HelperList = "B2SBackglassServerEXE, PinUpDisplay, PinUpPlayer"
@@ -58,8 +65,9 @@ if (Test-Path -LiteralPath $ini) {
     foreach ($line in [System.IO.File]::ReadAllLines($ini)) {
         $l = $line.Trim()
         if ($l -match '^vpx_arguments\s*=(.*)$') {
-            $v = $Matches[1].Trim().Trim('"').Trim()
-            if ($v -ne "") { $VpxArgs = $v }
+            $legacyArgs = $Matches[1].Trim().Trim('"').Trim()
+        } elseif ($l -match ('^' + $argsKey + '\s*=(.*)$')) {
+            $variantArgs = $Matches[1].Trim().Trim('"').Trim()
         } elseif ($l -match '^helper_processes\s*=(.*)$') {
             $HelperList = $Matches[1].Trim().Trim('"')
         } elseif ($l -match '^vpx_focus_seconds\s*=(.*)$') {
@@ -70,8 +78,12 @@ if (Test-Path -LiteralPath $ini) {
         }
     }
 }
+# Options of the variant; variant A also accepts the older key vpx_arguments
+if ($variantArgs -ne "") { $VpxArgs = $variantArgs }
+elseif ($Variant -eq "A" -and $legacyArgs -ne "") { $VpxArgs = $legacyArgs }
 # Helper names: comma separated, ".exe" optional, empty list = feature off
 $HelperNames = @($HelperList.Split(',') | ForEach-Object { ($_.Trim() -replace '(?i)\.exe$', '').Trim() } | Where-Object { $_ -ne '' })
+Log "VPX variant: $Variant  |  program: $VpxExe"
 Log "VPX arguments: $VpxArgs  |  close_vpx_editor: $CloseEditor  |  vpx_focus_seconds: $FocusSeconds"
 Log ("Helper programs to end after the table: {0}" -f $(if ($HelperNames.Count) { $HelperNames -join ', ' } else { '(none)' }))
 

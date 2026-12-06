@@ -1,5 +1,17 @@
 # Changelog
 
+## Version 24
+
+- **Several VPX versions:** up to four VPX programs (variants A–D), each with its own name and start options,
+  e.g. 10.8 GL, 10.8 BGFX and 10.9. Each table starts with the variant in the new column `VPX` of `tables.csv`;
+  tables without one use A. Nothing depends on a version number, so a later VPX 11 just takes a free slot.
+- **Setup:** the *Paths* tab has the four variants; in the table list a right-click sets the variant of the
+  selected tables (several at once with Ctrl/Shift); new filter “Only tables without VPX variant”.
+  On the first start the setup adds the column `VPX` to `tables.csv` and sets all tables to A.
+- **Launcher:** shows the variant below the preview (“VPX C · 10.9”). A table whose variant has no program
+  is not started; a message in the headset says why.
+- Older settings (`vpx_exe`, `vpx_arguments`) keep working as variant A.
+
 ## Version 23
 
 - **Fixed:** in rare cases the launcher did not come back after a table – its window appeared for a few seconds

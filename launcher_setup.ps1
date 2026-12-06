@@ -48,6 +48,11 @@ $Texts = @{
     s5_btn         = 'Start launcher'
     btn_paths      = 'Set paths...'
     p_vpx          = 'VPX program (VPinballX_BGFX64.exe)'
+    p_vpx_head     = 'VPX programs (variants A-D)'
+    p_vpx_name     = 'Name (for you)'
+    p_vpx_prog     = 'Program'
+    p_vpx_opts     = 'Start options'
+    p_vpx_hint     = 'Each table uses the variant in the VPX column of tables.csv (right-click in the table list). Tables without a variant use A. Empty options = -minimized -play.'
     p_tables       = 'Tables folder (.vpx files)'
     p_same         = 'The pictures and videos are in the tables folder'
     p_pics         = 'Pictures and videos folder'
@@ -114,6 +119,15 @@ $Texts = @{
     lv_year        = 'Year'
     lv_stars       = 'Stars'
     lv_pic         = 'Preview'
+    lv_vpx         = 'VPX'
+    only_novariant = 'Only tables without VPX variant'
+    vpx_menu       = 'VPX variant {0}'
+    vpx_menu_none  = 'no program set'
+    list_hint      = 'Right-click: set VPX variant (Ctrl/Shift for several tables)'
+    csv_saved      = 'tables.csv saved {0}.'
+    csv_migrated   = 'tables.csv: VPX column added, all {0} tables set to variant A (copy of the old file: tables.before-vpx.csv).'
+    csv_error      = 'tables.csv could not be saved: {0}'
+    s1_variants    = 'Found: {0}. But {1} table(s) use variants without a program: {2}'
     vid_only       = "Video: {0}`r`n`r`nIt plays in the launcher.`r`nThis window only shows pictures."
     vid_also       = 'Video: {0}'
     vid_convert    = '{0} found - the launcher plays only .ogv, please convert it.'
@@ -158,6 +172,11 @@ $Texts = @{
     s5_btn         = 'Launcher starten'
     btn_paths      = 'Pfade festlegen...'
     p_vpx          = 'VPX-Programm (VPinballX_BGFX64.exe)'
+    p_vpx_head     = 'VPX-Programme (Varianten A-D)'
+    p_vpx_name     = 'Name (für dich)'
+    p_vpx_prog     = 'Programm'
+    p_vpx_opts     = 'Startoptionen'
+    p_vpx_hint     = 'Jeder Tisch nutzt die Variante aus der Spalte VPX in tables.csv (Rechtsklick in der Tischliste). Tische ohne Variante nutzen A. Leere Optionen = -minimized -play.'
     p_tables       = 'Tischordner (.vpx-Dateien)'
     p_same         = 'Die Bilder und Videos liegen im Tischordner'
     p_pics         = 'Ordner für Bilder und Videos'
@@ -224,6 +243,15 @@ $Texts = @{
     lv_year        = 'Jahr'
     lv_stars       = 'Sterne'
     lv_pic         = 'Vorschau'
+    lv_vpx         = 'VPX'
+    only_novariant = 'Nur Tische ohne VPX-Variante'
+    vpx_menu       = 'VPX-Variante {0}'
+    vpx_menu_none  = 'kein Programm eingestellt'
+    list_hint      = 'Rechtsklick: VPX-Variante setzen (Ctrl/Shift für mehrere Tische)'
+    csv_saved      = 'tables.csv gespeichert {0}.'
+    csv_migrated   = 'tables.csv: Spalte VPX ergänzt, alle {0} Tische auf Variante A gesetzt (Kopie der alten Datei: tables.before-vpx.csv).'
+    csv_error      = 'tables.csv konnte nicht gespeichert werden: {0}'
+    s1_variants    = 'Gefunden: {0}. Aber {1} Tisch(e) nutzen Varianten ohne Programm: {2}'
     vid_only       = "Video: {0}`r`n`r`nEs läuft im Launcher.`r`nDieses Fenster zeigt nur Bilder."
     vid_also       = 'Video: {0}'
     vid_convert    = '{0} gefunden - der Launcher spielt nur .ogv, bitte umwandeln.'
@@ -274,7 +302,10 @@ function ConvertTo-IntOr([string]$s, [int]$default) {
 
 function Read-Settings {
   $c = [ordered]@{
-    vpx_exe = ''; vpx_arguments = '-minimized -play'; close_vpx_editor = $true
+    vpx_exe_a = ''; vpx_exe_b = ''; vpx_exe_c = ''; vpx_exe_d = ''
+    vpx_args_a = '-minimized -play'; vpx_args_b = '-minimized -play'; vpx_args_c = '-minimized -play'; vpx_args_d = '-minimized -play'
+    vpx_label_a = ''; vpx_label_b = ''; vpx_label_c = ''; vpx_label_d = ''
+    close_vpx_editor = $true
     helper_processes = 'B2SBackglassServerEXE, PinUpDisplay, PinUpPlayer'
     table_folder = ''; csv_file = 'tables.csv'; image_folder = ''
     language = 'english.ini'; visible_rows = 21; endless_scroll = $true; endless_filters = $false
@@ -308,8 +339,12 @@ function Read-Settings {
       }
       # The German names of older files are still understood.
       switch ($key) {
-        'vpx_exe'          { $c.vpx_exe = $val }
-        'vpx_arguments'    { if ($val -ne '') { $c.vpx_arguments = $val } }
+        # older files: vpx_exe / vpx_arguments = variant A
+        'vpx_exe'          { if ($c.vpx_exe_a -eq '') { $c.vpx_exe_a = $val } }
+        'vpx_arguments'    { if ($val -ne '' -and -not $script:SeenArgsA) { $c.vpx_args_a = $val } }
+        { $_ -match '^vpx_exe_[a-d]$' }   { $c[$key] = $val }
+        { $_ -match '^vpx_args_[a-d]$' }  { if ($val -ne '') { $c[$key] = $val }; if ($key -eq 'vpx_args_a') { $script:SeenArgsA = $true } }
+        { $_ -match '^vpx_label_[a-d]$' } { $c[$key] = $val }
         'close_vpx_editor' { $c.close_vpx_editor = @('true', '1', 'yes', 'ja') -contains $val.ToLower() }
         'helper_processes' { $c.helper_processes = $val }
         'table_folder'     { $c.table_folder = $val }
@@ -368,11 +403,18 @@ function Write-Settings {
   $sb = New-Object System.Text.StringBuilder
   $nl = "`r`n"
   [void]$sb.Append('[Paths]' + $nl)
-  [void]$sb.Append('; Path to the VPX program' + $nl)
-  [void]$sb.Append('vpx_exe="' + $c.vpx_exe + '"' + $nl + $nl)
-  [void]$sb.Append('; Command line options for VPX, the table path is added at the end.' + $nl)
+  [void]$sb.Append('; VPX programs, variants A-D. Each table uses the variant in the column "VPX" of tables.csv;' + $nl)
+  [void]$sb.Append('; tables without a variant use A. vpx_label_x is only a name for you (shown in setup and launcher).' + $nl)
+  [void]$sb.Append('; vpx_args_x: command line options, the table path is added at the end.' + $nl)
   [void]$sb.Append('; -minimized makes VPX quit completely when you leave the table (needed for VPX 10.8)' + $nl)
-  [void]$sb.Append('vpx_arguments=' + $c.vpx_arguments + $nl + $nl)
+  [void]$sb.Append('; Copy of variant A for launcher versions before 24 (they only know these two keys)' + $nl)
+  [void]$sb.Append('vpx_exe="' + $c.vpx_exe_a + '"' + $nl)
+  [void]$sb.Append('vpx_arguments=' + $c.vpx_args_a + $nl + $nl)
+  foreach ($v in 'a', 'b', 'c', 'd') {
+    [void]$sb.Append('vpx_label_' + $v + '=' + $c['vpx_label_' + $v] + $nl)
+    [void]$sb.Append('vpx_exe_' + $v + '="' + $c['vpx_exe_' + $v] + '"' + $nl)
+    [void]$sb.Append('vpx_args_' + $v + '=' + $c['vpx_args_' + $v] + $nl + $nl)
+  }
   [void]$sb.Append('; true = if VPX stays open in its editor after the table, close it automatically' + $nl)
   [void]$sb.Append('close_vpx_editor=' + $(if ($c.close_vpx_editor) { 'true' } else { 'false' }) + $nl + $nl)
   [void]$sb.Append('; Keep the keyboard focus on VPX during the first seconds of a table: if another window' + $nl)
@@ -467,13 +509,65 @@ function Read-TablesCsv {
       $script:CsvEncoding = 'ANSI (Windows-1252)'
     }
   }
-  return ($text -split "`r?`n" | Where-Object { $_.Trim() -ne '' } | ConvertFrom-Csv -Delimiter ';')
+  $lines = @($text -split "`r?`n" | Where-Object { $_.Trim() -ne '' })
+  $script:CsvHeader = @()
+  if ($lines.Count -gt 0) { $script:CsvHeader = @(($lines[0] | ConvertFrom-Csv -Delimiter ';' -Header (1..200)).PSObject.Properties | Where-Object { $null -ne $_.Value -and [string]$_.Value -ne '' } | ForEach-Object { ([string]$_.Value).Trim() }) }
+  return ($lines | ConvertFrom-Csv -Delimiter ';')
+}
+
+# Writes tables.csv back: same encoding, same rows in the same order, all columns kept
+# (also ones the setup does not know), Windows line endings. Adds the column VPX if missing.
+function Save-TablesCsv {
+  try {
+    $header = New-Object System.Collections.ArrayList
+    foreach ($h in $script:CsvHeader) { [void]$header.Add($h) }
+    if (-not ($header | Where-Object { $_ -ieq 'VPX' })) { [void]$header.Add('VPX') }
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.Append((($header | ForEach-Object { Format-CsvField $_ }) -join ';') + "`r`n")
+    foreach ($r in $script:CsvRows) {
+      $vals = foreach ($h in $header) {
+        $val = $r.$h   # property names are not case-sensitive in PowerShell
+        Format-CsvField $(if ($null -ne $val) { [string]$val } else { '' })
+      }
+      [void]$sb.Append(($vals -join ';') + "`r`n")
+    }
+    switch ($script:CsvEncoding) {
+      'UTF-8 (BOM)' { $enc = New-Object System.Text.UTF8Encoding($true) }
+      'UTF-8'       { $enc = New-Object System.Text.UTF8Encoding($false) }
+      default       { $enc = [System.Text.Encoding]::GetEncoding(1252) }
+    }
+    [System.IO.File]::WriteAllText($CsvPath, $sb.ToString(), $enc)
+    $script:CsvHeader = @($header)
+    return $true
+  } catch {
+    if ($script:Status) {
+      $script:Status.ForeColor = [System.Drawing.Color]::FromArgb(190, 50, 50)
+      $script:Status.Text = (T 'csv_error') -f $_.Exception.Message
+    }
+    return $false
+  }
+}
+
+function Format-CsvField([string]$v) {
+  if ($v.Contains(';') -or $v.Contains('"')) { return '"' + $v.Replace('"', '""') + '"' }
+  return $v
 }
 
 function Import-Tables {
   $list = New-Object System.Collections.ArrayList
+  $script:CsvRows = @()
+  $script:CsvMigrated = 0
   if (Test-Path -LiteralPath $CsvPath) {
-    foreach ($r in (Read-TablesCsv)) {
+    $script:CsvRows = @(Read-TablesCsv)
+    # first start with variants: column VPX missing -> add it, every table gets A (once)
+    if ($script:CsvRows.Count -gt 0 -and -not ($script:CsvHeader | Where-Object { $_ -ieq 'VPX' })) {
+      # keep a copy of the file as it was, before the setup writes it for the first time
+      $bak = Join-Path $Root 'tables.before-vpx.csv'
+      if (-not (Test-Path -LiteralPath $bak)) { try { Copy-Item -LiteralPath $CsvPath -Destination $bak } catch { } }
+      foreach ($r in $script:CsvRows) { $r | Add-Member -NotePropertyName VPX -NotePropertyValue 'A' -Force }
+      if (Save-TablesCsv) { $script:CsvMigrated = $script:CsvRows.Count }
+    }
+    foreach ($r in $script:CsvRows) {
       $fn = ([string]$r.Filename).Trim()
       if ($fn -eq '') { continue }
       if (-not $fn.ToLower().EndsWith('.vpx')) { $fn += '.vpx' }
@@ -484,6 +578,8 @@ function Import-Tables {
         Filename     = $fn
         Base         = [System.IO.Path]::GetFileNameWithoutExtension($fn)
         Stars        = ConvertTo-IntOr ([string]$r.Stars) 0
+        Vpx          = ([string]$r.VPX).Trim().ToUpper()
+        Row          = $r
       })
     }
   }
@@ -730,6 +826,7 @@ function Update-TableList {
     $hasVid = $script:VideoIndex.ContainsKey($t.Base)
     $has = $hasPic -or $hasVid
     if ($onlyMissing -and $has) { continue }
+    if ($script:ChkNoVariant.Checked -and $t.Vpx -ne '') { continue }
     $item = New-Object System.Windows.Forms.ListViewItem($t.Title)
     [void]$item.SubItems.Add($t.Manufacturer)
     [void]$item.SubItems.Add($(if ($t.Year -gt 0) { [string]$t.Year } else { '-' }))
@@ -738,15 +835,53 @@ function Update-TableList {
     if ($hasPic) { $mark += [string][char]0x2714 }
     if ($hasVid) { $mark += [string][char]0x25B6 }
     [void]$item.SubItems.Add($(if ($has) { $mark -join ' ' } else { '-' }))
+    [void]$item.SubItems.Add($(if ($t.Vpx -ne '') { $t.Vpx } else { '(A)' }))
     if (-not $has) { $item.ForeColor = [System.Drawing.Color]::FromArgb(170, 60, 60) }
     $item.Tag = $t
     [void]$lv.Items.Add($item)
     $count++
   }
   $lv.EndUpdate()
+  Fit-TableColumns
   if ($null -ne $f) { $script:LblList.Text = (T 'list_filter') -f $f.Name, $count }
   else { $script:LblList.Text = (T 'list_all') -f $count }
   if ($lv.Items.Count -gt 0) { $lv.Items[0].Selected = $true } else { Show-Picture $null }
+}
+
+# Right-click in the table list: set the VPX variant of all selected tables, save tables.csv
+function Set-SelectedVariant([string]$v) {
+  $items = @($script:ListTables.SelectedItems)
+  if ($items.Count -eq 0) { return }
+  foreach ($it in $items) {
+    $t = $it.Tag
+    $t.Vpx = $v
+    $t.Row | Add-Member -NotePropertyName VPX -NotePropertyValue $v -Force
+    $it.SubItems[5].Text = $v
+  }
+  if (Save-TablesCsv) {
+    $script:Status.ForeColor = [System.Drawing.Color]::FromArgb(40, 130, 60)
+    $script:Status.Text = (T 'csv_saved') -f (Get-Date -Format 'HH:mm:ss')
+  }
+  if ($script:ChkNoVariant.Checked) { Update-TableList }
+  Update-Steps
+}
+
+# Table list columns always fill the visible width exactly, so there is never a horizontal
+# scroll bar (whatever the setup size, Windows scaling or vertical scroll bar).
+$script:ListColWeights = @(130, 80, 40, 70, 56, 34)   # title, manufacturer, year, stars, preview, VPX
+function Fit-TableColumns {
+  $lv = $script:ListTables
+  if ($null -eq $lv -or $lv.Columns.Count -ne $script:ListColWeights.Count) { return }
+  $avail = $lv.ClientSize.Width - 1
+  if ($avail -lt 100) { return }
+  $total = 0; foreach ($w in $script:ListColWeights) { $total += $w }
+  $used = 0
+  for ($i = 1; $i -lt $lv.Columns.Count; $i++) {
+    $w = [int][Math]::Floor($script:ListColWeights[$i] * $avail / $total)
+    $lv.Columns[$i].Width = $w
+    $used += $w
+  }
+  $lv.Columns[0].Width = $avail - $used   # the title takes the rest
 }
 
 function Show-Picture($t) {
@@ -813,8 +948,25 @@ function Set-Step($step, [bool]$ok, [string]$text) {
 
 function Update-Steps {
   $c = $script:Cfg
-  $exe = Expand-LauncherPath $c.vpx_exe
-  if ($exe -ne '' -and [System.IO.File]::Exists($exe)) { Set-Step $script:Steps[0] $true ((T 's1_ok') -f $exe) }
+  $exe = Expand-LauncherPath $c.vpx_exe_a
+  if ($exe -ne '' -and [System.IO.File]::Exists($exe)) {
+    # tables whose variant has no (existing) program would not start
+    $okVariant = @{}
+    foreach ($v in 'A', 'B', 'C', 'D') {
+      $p = Expand-LauncherPath $c['vpx_exe_' + $v.ToLower()]
+      $okVariant[$v] = ($p -ne '' -and [System.IO.File]::Exists($p))
+    }
+    $bad = @{}
+    foreach ($t in $script:Tables) {
+      $v = if ($t.Vpx -ne '') { $t.Vpx } else { 'A' }
+      if (-not $okVariant[$v]) { if ($bad.ContainsKey($v)) { $bad[$v]++ } else { $bad[$v] = 1 } }
+    }
+    if ($bad.Count -eq 0) { Set-Step $script:Steps[0] $true ((T 's1_ok') -f $exe) }
+    else {
+      $n = 0; foreach ($k in $bad.Keys) { $n += $bad[$k] }
+      Set-Step $script:Steps[0] $false ((T 's1_variants') -f $exe, $n, (($bad.Keys | Sort-Object) -join ', '))
+    }
+  }
   else { Set-Step $script:Steps[0] $false (T 's1_bad') }
 
   $folder = Expand-LauncherPath $c.table_folder
@@ -1025,41 +1177,63 @@ try {
     })
 
     # ---- Paths ----
-    [void](New-Label $tabPaths (T 'p_vpx') 12 16 600 20 $FontBold)
-    $txtVpx = New-TextBox $tabPaths $script:Cfg.vpx_exe 12 40 560
-    $btnVpx = New-Button $tabPaths '...' 578 38 44 26
+    # four VPX programs, one row each: letter | name | program ... | options
+    [void](New-Label $tabPaths (T 'p_vpx_head') 12 10 600 20 $FontBold)
+    [void](New-Label $tabPaths (T 'p_vpx_name') 36 32 96 18 $null $GrayText)
+    [void](New-Label $tabPaths (T 'p_vpx_prog') 136 32 300 18 $null $GrayText)
+    [void](New-Label $tabPaths (T 'p_vpx_opts') 516 32 106 18 $null $GrayText)
+    $script:VpxRows = @{}
+    $vy = 52
+    foreach ($v in 'a', 'b', 'c', 'd') {
+      [void](New-Label $tabPaths $v.ToUpper() 12 ($vy + 3) 20 20 $FontBold)
+      $tLabel = New-TextBox $tabPaths $script:Cfg['vpx_label_' + $v] 36 $vy 94
+      $tExe   = New-TextBox $tabPaths $script:Cfg['vpx_exe_' + $v] 136 $vy 334
+      $bExe   = New-Button $tabPaths '...' 474 ($vy - 2) 36 26
+      $tArgs  = New-TextBox $tabPaths $script:Cfg['vpx_args_' + $v] 516 $vy 106
+      foreach ($ctl in $tLabel, $tExe, $bExe, $tArgs) { $ctl.Tag = $v }
+      $tLabel.Add_TextChanged({ $script:Cfg['vpx_label_' + $this.Tag] = $this.Text.Trim(); Request-Save })
+      $tExe.Add_TextChanged({ $script:Cfg['vpx_exe_' + $this.Tag] = $this.Text.Trim(); $script:PathsDirty = $true; Request-Save })
+      $tArgs.Add_TextChanged({ $script:Cfg['vpx_args_' + $this.Tag] = $this.Text.Trim(); Request-Save })
+      $bExe.Add_Click({
+        $box = $script:VpxRows[$this.Tag]
+        $dlg = New-Object System.Windows.Forms.OpenFileDialog
+        $dlg.Title = T 'p_pick_exe'
+        $dlg.Filter = 'VPinballX (*.exe)|*.exe'
+        $cur = Expand-LauncherPath $box.Text
+        if ($cur -ne '' -and [System.IO.File]::Exists($cur)) { $dlg.InitialDirectory = [System.IO.Path]::GetDirectoryName($cur); $dlg.FileName = [System.IO.Path]::GetFileName($cur) }
+        if ($dlg.ShowDialog($this.FindForm()) -eq 'OK') { $box.Text = $dlg.FileName }
+      })
+      $script:VpxRows[$v] = $tExe
+      $vy += 32
+    }
+    [void](New-Label $tabPaths (T 'p_vpx_hint') 36 ($vy + 2) 586 36 $null $GrayText)
 
-    [void](New-Label $tabPaths (T 'p_args') 12 76 600 20)
-    $txtArgs = New-TextBox $tabPaths $script:Cfg.vpx_arguments 12 98 300
-    [void](New-Label $tabPaths (T 'p_args_hint') 322 101 300 34 $null $GrayText)
     $chkClose = New-Object System.Windows.Forms.CheckBox
     $chkClose.Text = T 'p_close'; $chkClose.AutoSize = $true
-    $chkClose.Location = New-Object System.Drawing.Point(12, 140)
+    $chkClose.Location = New-Object System.Drawing.Point(12, 226)
     $chkClose.Checked = $script:Cfg.close_vpx_editor
     $tabPaths.Controls.Add($chkClose)
 
-    [void](New-Label $tabPaths (T 'p_helpers') 12 176 610 20)
-    $txtHelpers = New-TextBox $tabPaths $script:Cfg.helper_processes 12 198 610
+    [void](New-Label $tabPaths (T 'p_helpers') 12 256 610 20)
+    $txtHelpers = New-TextBox $tabPaths $script:Cfg.helper_processes 12 276 610
 
-    [void](New-Label $tabPaths (T 'p_tables') 12 242 600 20 $FontBold)
-    $txtTables = New-TextBox $tabPaths $script:Cfg.table_folder 12 266 560
-    $btnTables = New-Button $tabPaths '...' 578 264 44 26
+    [void](New-Label $tabPaths (T 'p_tables') 12 312 600 20 $FontBold)
+    $txtTables = New-TextBox $tabPaths $script:Cfg.table_folder 12 334 560
+    $btnTables = New-Button $tabPaths '...' 578 332 44 26
 
     $chkSame = New-Object System.Windows.Forms.CheckBox
-    $chkSame.Text = T 'p_same'; $chkSame.Location = New-Object System.Drawing.Point(12, 312); $chkSame.AutoSize = $true
+    $chkSame.Text = T 'p_same'; $chkSame.Location = New-Object System.Drawing.Point(12, 366); $chkSame.AutoSize = $true
     $chkSame.Checked = ($script:Cfg.image_folder -eq '')
     $tabPaths.Controls.Add($chkSame)
 
-    [void](New-Label $tabPaths (T 'p_pics') 12 348 600 20 $FontBold)
-    $txtPics = New-TextBox $tabPaths $script:Cfg.image_folder 12 372 560
-    $btnPics = New-Button $tabPaths '...' 578 370 44 26
+    [void](New-Label $tabPaths (T 'p_pics') 12 396 600 20 $FontBold)
+    $txtPics = New-TextBox $tabPaths $script:Cfg.image_folder 12 418 560
+    $btnPics = New-Button $tabPaths '...' 578 416 44 26
     $txtPics.Enabled = -not $chkSame.Checked
     $btnPics.Enabled = -not $chkSame.Checked
 
-    [void](New-Label $tabPaths (T 'p_hint') 12 452 610 130 $null $GrayText)
+    [void](New-Label $tabPaths (T 'p_hint') 12 488 610 130 $null $GrayText)
 
-    $txtVpx.Add_TextChanged({ $script:Cfg.vpx_exe = $txtVpx.Text.Trim(); Request-Save })
-    $txtArgs.Add_TextChanged({ $script:Cfg.vpx_arguments = $txtArgs.Text.Trim(); Request-Save })
     $chkClose.Add_CheckedChanged({ $script:Cfg.close_vpx_editor = $chkClose.Checked; Request-Save })
     $txtHelpers.Add_TextChanged({ $script:Cfg.helper_processes = $txtHelpers.Text.Trim(); Request-Save })
 
@@ -1073,14 +1247,6 @@ try {
       $script:Cfg.image_folder = if ($chkSame.Checked) { '' } else { $txtPics.Text.Trim() }
       $script:PathsDirty = $true
       Request-Save
-    })
-    $btnVpx.Add_Click({
-      $dlg = New-Object System.Windows.Forms.OpenFileDialog
-      $dlg.Title = T 'p_pick_exe'
-      $dlg.Filter = 'VPinballX (*.exe)|*.exe'
-      $cur = Expand-LauncherPath $txtVpx.Text
-      if ($cur -ne '' -and [System.IO.File]::Exists($cur)) { $dlg.InitialDirectory = [System.IO.Path]::GetDirectoryName($cur); $dlg.FileName = [System.IO.Path]::GetFileName($cur) }
-      if ($dlg.ShowDialog($form) -eq 'OK') { $txtVpx.Text = $dlg.FileName }
     })
     $pickFolder = {
       param($box)
@@ -1156,10 +1322,10 @@ try {
     $tabDisplay.Controls.Add($cmbWorld)
     $cmbWorld.Add_SelectedIndexChanged({ $script:Cfg.world = $worldKeys[$cmbWorld.SelectedIndex]; Request-Save })
 
-    [void](New-Label $tabPaths (T 'd_media') 12 412 134 22)
+    [void](New-Label $tabPaths (T 'd_media') 12 454 134 22)
     $cmbMedia = New-Object System.Windows.Forms.ComboBox
     $cmbMedia.DropDownStyle = 'DropDownList'
-    $cmbMedia.Location = New-Object System.Drawing.Point(150, 409); $cmbMedia.Width = 320
+    $cmbMedia.Location = New-Object System.Drawing.Point(150, 451); $cmbMedia.Width = 320
     $mediaKeys = @('image', 'video')
     [void]$cmbMedia.Items.Add((T 'd_media_image')); [void]$cmbMedia.Items.Add((T 'd_media_video'))
     $cmbMedia.SelectedIndex = [Math]::Max(0, $mediaKeys.IndexOf($script:Cfg.preview_media))
@@ -1398,18 +1564,48 @@ try {
     $script:ChkMissing.Location = New-Object System.Drawing.Point(674, 38)
     $form.Controls.Add($script:ChkMissing)
     $script:ChkMissing.Add_CheckedChanged({ Update-TableList })
+    $script:ChkNoVariant = New-Object System.Windows.Forms.CheckBox
+    $script:ChkNoVariant.Text = T 'only_novariant'; $script:ChkNoVariant.AutoSize = $true
+    $script:ChkNoVariant.Location = New-Object System.Drawing.Point(1104, 38)
+    $form.Controls.Add($script:ChkNoVariant)
+    $script:ChkNoVariant.Add_CheckedChanged({ Update-TableList })
 
     $script:ListTables = New-Object System.Windows.Forms.ListView
     $lv = $script:ListTables
     $lv.Location = New-Object System.Drawing.Point(674, 64)
-    $lv.Size = New-Object System.Drawing.Size(420, 686)
-    $lv.View = 'Details'; $lv.FullRowSelect = $true; $lv.MultiSelect = $false; $lv.HideSelection = $false
+    $lv.Size = New-Object System.Drawing.Size(420, 664)
+    $lv.View = 'Details'; $lv.FullRowSelect = $true; $lv.MultiSelect = $true; $lv.HideSelection = $false
     [void]$lv.Columns.Add((T 'lv_title'), 138)
     [void]$lv.Columns.Add((T 'lv_mfg'), 80)
     [void]$lv.Columns.Add((T 'lv_year'), 40)
     [void]$lv.Columns.Add((T 'lv_stars'), 76)
     [void]$lv.Columns.Add((T 'lv_pic'), 64)
+    [void]$lv.Columns.Add((T 'lv_vpx'), 34)
     $form.Controls.Add($lv)
+    $lv.Add_Resize({ Fit-TableColumns })
+    [void](New-Label $form (T 'list_hint') 674 732 420 18 $null $GrayText)
+
+    # right-click menu: VPX variant A-D (with the names from the Paths tab)
+    $script:VariantMenu = New-Object System.Windows.Forms.ContextMenuStrip
+    foreach ($v in 'A', 'B', 'C', 'D') {
+      $mi = New-Object System.Windows.Forms.ToolStripMenuItem
+      $mi.Tag = $v
+      $mi.Add_Click({ Set-SelectedVariant $this.Tag })
+      [void]$script:VariantMenu.Items.Add($mi)
+    }
+    $script:VariantMenu.Add_Opening({
+      foreach ($mi in $script:VariantMenu.Items) {
+        $v = [string]$mi.Tag
+        $name = $script:Cfg['vpx_label_' + $v.ToLower()]
+        $exe = $script:Cfg['vpx_exe_' + $v.ToLower()]
+        $txt = (T 'vpx_menu') -f $v
+        if ($name -ne '') { $txt += '  -  ' + $name }
+        if ($exe -eq '') { $txt += '  (' + (T 'vpx_menu_none') + ')' }
+        $mi.Text = $txt
+      }
+      if ($script:ListTables.SelectedItems.Count -eq 0) { $_.Cancel = $true }
+    })
+    $lv.ContextMenuStrip = $script:VariantMenu
     $lv.Add_SelectedIndexChanged({
       if ($script:ListTables.SelectedItems.Count -gt 0) { Show-Picture $script:ListTables.SelectedItems[0].Tag }
     })
@@ -1444,6 +1640,7 @@ try {
     })
 
     Set-UiScale $form $script:Cfg.setup_scale
+    Fit-TableColumns
 
     # initial state
     if ($grid.Rows.Count -gt 0) { Select-GridRow 0 }
@@ -1452,6 +1649,10 @@ try {
     $script:LastRow = -1
     Update-Steps
     Update-TableList
+    if ($script:CsvMigrated -gt 0) {
+      $script:Status.ForeColor = [System.Drawing.Color]::FromArgb(40, 130, 60)
+      $script:Status.Text = (T 'csv_migrated') -f $script:CsvMigrated
+    }
 
     [void]$form.ShowDialog()
     $script:SaveTimer.Dispose()

@@ -29,6 +29,7 @@ the game is over, you are back in the launcher.
 - **Large preview** – a portrait picture (2:3) or a preview video (`.ogv`) for every table, at 100 % or 150 %, with title, manufacturer, year and stars.
 - **Filters your way** – any number of filters by stars, years and manufacturers, including several manufacturers or “all except”.
 - **Rate your tables** – give tables 0 to 5 stars right in the headset. Ratings are saved to `tables.csv` and work in the filters immediately.
+- **Several VPX versions** – up to four VPX programs (e.g. 10.8 GL, 10.8 BGFX, 10.9); each table starts with the one you choose for it.
 - **Three worlds** – chrome pinballs drifting through a Menger sponge, cabinets with golden wings circling around you (a tribute to the *Flying Toasters*), or a plain sky.
 - **Clean hand-off to VPX** – starts VPX straight into the table, keeps the focus on the game, closes helpers like B2S and PinUP afterwards and brings the launcher back with keyboard focus.
 - **Setup with preview** – `Setup.exe` sets paths, display and filters in one window, lists every table with its preview and finds missing pictures.
@@ -80,13 +81,22 @@ When you update to a new version, copy the new files over the old ones but keep 
 ### tables.csv
 
 One line per table, separated by semicolons. `Filename` is the `.vpx` file in your tables folder, `Stars` is 0–5
-(the launcher updates it when you rate a table). Excel can save it as “CSV (semicolon)” or “CSV UTF-8” – both work.
+(the launcher updates it when you rate a table), `VPX` is the VPX variant the table starts with (A–D, see below).
+Excel can save it as “CSV (semicolon)” or “CSV UTF-8” – both work.
 
 ```
-Title;Manufacturer;Year;Filename;Stars
-Barracora;Williams;1981;Barracora (Williams 1981) v3.0.1.vpx;0
-Baseball;Gottlieb;1970;Baseball (Gottlieb 1970).vpx;0
+Title;Manufacturer;Year;Filename;Stars;VPX
+Barracora;Williams;1981;Barracora (Williams 1981) v3.0.1.vpx;0;A
+Baseball;Gottlieb;1970;Baseball (Gottlieb 1970).vpx;0;C
 ```
+
+### Several VPX versions (variants A–D)
+
+Some tables run only with a certain VPX version (e.g. 10.8 or 10.9) or renderer (GL or BGFX). In the setup
+(tab *Paths*) you can set up to four VPX programs **A–D**, each with a name for you and its own start options.
+Each table uses the variant in its `VPX` column; tables without one use **A**. In the setup's table list,
+right-click to set the variant of one or several tables. The launcher shows the variant below the preview.
+Later versions just go into a free slot (or replace an old one) – nothing in `tables.csv` depends on a version number.
 
 ### Preview pictures and videos
 

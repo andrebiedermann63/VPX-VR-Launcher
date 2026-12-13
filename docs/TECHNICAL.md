@@ -62,6 +62,12 @@ Note: the setup window rewrites `launcher_settings.ini` with its standard commen
 ## tables.csv columns
 
 `Title;Manufacturer;Year;Filename;Stars;VPX`. `VPX` (variant A–D) is optional; tables without it start with A.
+`Filename` is relative to the tables folder: either just the file or one sub folder and the file
+(`Folder\Table.vpx`, VPX 10.9 layout; `/` works too). Absolute paths, `..`, empty parts and more than one folder level
+are refused (table skipped, `launcher.log`). The launcher starts VPX with the full path; pictures, videos, sorting,
+the *Filename* view and `last_state.txt` use the file name without the folder. Pictures and videos next to the `.vpx`
+are found in the table's folder. Launcher and setup write the field back exactly as it was read (no `.vpx` added,
+nothing normalised), so a row is always found by its complete `Filename`.
 Columns the launcher and the setup do not know are kept when they write the file back (stars, variants).
 When the setup opens a `tables.csv` without the column `VPX`, it adds it once and sets every table to `A`.
 A table with a variant whose program is not set up (or not found) is not started; the launcher shows a message

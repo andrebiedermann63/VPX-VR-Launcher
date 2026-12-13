@@ -1,5 +1,18 @@
 # Changelog
 
+## Version 25
+
+- **Tables in their own folder (VPX 10.9 layout):** the column `Filename` of `tables.csv` may now hold one sub folder,
+  e.g. `Checkpoint (Data East 1991)\Checkpoint (Data East 1991)2.1.vpx` (`/` works too). VPX gets the full path;
+  `.ini`, `.vbs`, `.directb2s`, preview pictures and videos are found next to the `.vpx` in that folder.
+  The launcher and the setup show, sort and match pictures by the file name without the folder, so renaming a folder
+  changes nothing else. Tables with only a file name work as before.
+- Absolute paths, `..` and more than one folder level are refused: the table is skipped and noted in `launcher.log`.
+- `Filename` is written back exactly as it is in the file (stars in the launcher, variants in the setup).
+  Before, the launcher added a missing `.vpx` when it saved stars.
+- A table whose `.vpx` is missing now shows a message in the headset instead of doing nothing.
+- Setup: the tooltip of a table in the list shows its `Filename` with the folder.
+
 ## Version 24
 
 - **Several VPX versions:** up to four VPX programs (variants A–D), each with its own name and start options,

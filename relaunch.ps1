@@ -2,7 +2,7 @@
 #
 # Called hidden by the launcher:
 #   powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File relaunch.ps1 `
-#       -VpxExe "...\VPinballX_BGFX64.exe" -Table "...\tables\X.vpx" -Launcher "...\VPX_VR_Launcher.exe" [-ProjDir "..."]
+#       -VpxExe "...\VPinballX_BGFX64.exe" -Table "...\tables\X.vpx" or "...\tables\X (Maker 1991)\X.vpx" -Launcher "...\VPX_VR_Launcher.exe" [-ProjDir "..."]
 #
 # Steps:
 #   1. Start VPX with the table (program from the launcher, options from launcher_settings.ini:
@@ -295,6 +295,10 @@ if ($helpersBefore.Count) { Log ("Helper programs already running before the tab
 
 try {
     Log "Starting VPX: $Table"
+    # The table may sit in its own sub folder (VPX 10.9 layout); VPX gets the full path and finds
+    # .ini, .vbs, .directb2s etc. next to the .vpx itself.
+    Log ("Table: {0} | folder: {1}" -f [System.IO.Path]::GetFileName($Table), [System.IO.Path]::GetDirectoryName($Table))
+    if (-not (Test-Path -LiteralPath $Table -PathType Leaf)) { Log "WARNING: table file not found (VPX is started anyway): $Table" }
     $vpx = Start-Process -FilePath $VpxExe `
                          -ArgumentList ('{0} "{1}"' -f $VpxArgs, $Table) `
                          -WorkingDirectory (Split-Path -Parent $VpxExe) `

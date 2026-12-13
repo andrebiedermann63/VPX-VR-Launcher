@@ -14,6 +14,7 @@ launcher.log
 launcher.old.log
 focus_debug.log
 missing_previews.txt
+last_state.txt
 VPX VR Launcher Setup.lnk
 
 # Private working notes (contain local paths)
@@ -23,3 +24,10 @@ Prompt.md
 # Release build output (local test builds and the GitHub workflow)
 /release-build/
 *.zip
+# A local Godot export into the project folder (the release zip is built by the workflow)
+/*.exe
+/*.pck
+# Godot import files for things that are not part of the game
+# (tables*.csv would be imported as translations; docs/ has its own .gdignore)
+*.csv.import
+/docs/**/*.import

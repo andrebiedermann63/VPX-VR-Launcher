@@ -80,7 +80,8 @@ When you update to a new version, copy the new files over the old ones but keep 
 
 ### tables.csv
 
-One line per table, separated by semicolons. `Filename` is the `.vpx` file in your tables folder, `Stars` is 0–5
+One line per table, separated by semicolons. `Filename` is the `.vpx` file in your tables folder – or, if the table has
+its own folder (the layout of VPX 10.9), that folder and the file: `Folder\Table.vpx`. `Stars` is 0–5
 (the launcher updates it when you rate a table), `VPX` is the VPX variant the table starts with (A–D, see below).
 Excel can save it as “CSV (semicolon)” or “CSV UTF-8” – both work.
 
@@ -88,7 +89,12 @@ Excel can save it as “CSV (semicolon)” or “CSV UTF-8” – both work.
 Title;Manufacturer;Year;Filename;Stars;VPX
 Barracora;Williams;1981;Barracora (Williams 1981) v3.0.1.vpx;0;A
 Baseball;Gottlieb;1970;Baseball (Gottlieb 1970).vpx;0;C
+Checkpoint;Data East;1991;Checkpoint (Data East 1991)\Checkpoint (Data East 1991)2.1.vpx;0;B
 ```
+
+`Filename` is always relative to the tables folder, with at most one folder level (`\` or `/`). Absolute paths and `..`
+are not allowed – such tables are skipped and noted in `launcher.log`. Everything that belongs to the table
+(`.ini`, `.vbs`, `.directb2s`, preview picture or video) sits next to the `.vpx`, so in its folder if it has one.
 
 ### Several VPX versions (variants A–D)
 

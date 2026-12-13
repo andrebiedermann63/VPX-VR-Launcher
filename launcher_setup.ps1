@@ -553,10 +553,28 @@ function Format-CsvField([string]$v) {
   return $v
 }
 
+# Filename in tables.csv, relative to the tables folder (same rules as the launcher):
+#   24 (Stern 2009) v.2.4.1.vpx                                      file only
+#   Checkpoint (Data East 1991)\Checkpoint (Data East 1991)2.1.vpx   one sub folder (VPX 10.9 layout)
+# "\" and "/" both work. Absolute paths, "..", empty parts and more than one folder level are refused.
+# The field itself is never changed: Save-TablesCsv writes it back exactly as it was read.
+function Get-TablePath([string]$raw) {
+  $s = $raw.Trim().Replace('/', '\')
+  if (-not $s.ToLower().EndsWith('.vpx')) { $s += '.vpx' }
+  $parts = @($s.Split('\'))
+  $res = [pscustomobject]@{ Ok = $false; Rel = $s; File = $parts[-1]; Folder = '' }
+  if ($s.StartsWith('\') -or $s.Contains(':') -or $parts.Count -gt 2) { return $res }
+  foreach ($p in $parts) { if ($p.Trim() -eq '' -or $p -eq '..' -or $p -eq '.') { return $res } }
+  $res.Ok = $true
+  if ($parts.Count -eq 2) { $res.Folder = $parts[0] }
+  return $res
+}
+
 function Import-Tables {
   $list = New-Object System.Collections.ArrayList
   $script:CsvRows = @()
   $script:CsvMigrated = 0
+  $script:InvalidTables = @()
   if (Test-Path -LiteralPath $CsvPath) {
     $script:CsvRows = @(Read-TablesCsv)
     # first start with variants: column VPX missing -> add it, every table gets A (once)
@@ -568,15 +586,16 @@ function Import-Tables {
       if (Save-TablesCsv) { $script:CsvMigrated = $script:CsvRows.Count }
     }
     foreach ($r in $script:CsvRows) {
-      $fn = ([string]$r.Filename).Trim()
-      if ($fn -eq '') { continue }
-      if (-not $fn.ToLower().EndsWith('.vpx')) { $fn += '.vpx' }
+      if (([string]$r.Filename).Trim() -eq '') { continue }
+      $tp = Get-TablePath ([string]$r.Filename)
+      if (-not $tp.Ok) { $script:InvalidTables += $tp.File; continue }   # row stays in tables.csv unchanged
       [void]$list.Add([pscustomobject]@{
         Title        = ([string]$r.Title).Trim()
         Manufacturer = ([string]$r.Manufacturer).Trim()
         Year         = ConvertTo-IntOr ([string]$r.Year) 0
-        Filename     = $fn
-        Base         = [System.IO.Path]::GetFileNameWithoutExtension($fn)
+        Filename     = $tp.Rel       # relative to the tables folder, "\" as separator
+        Folder       = $tp.Folder    # sub folder or ''
+        Base         = [System.IO.Path]::GetFileNameWithoutExtension($tp.File)   # name without folder
         Stars        = ConvertTo-IntOr ([string]$r.Stars) 0
         Vpx          = ([string]$r.VPX).Trim().ToUpper()
         Row          = $r
@@ -593,7 +612,15 @@ function Update-ImageIndex {
   $script:OtherVideoIndex = @{}   # .mp4 & co. that still need converting
   $folders = @()
   if ($script:Cfg.image_folder) { $folders += Expand-LauncherPath $script:Cfg.image_folder }
-  if ($script:Cfg.table_folder)  { $folders += Expand-LauncherPath $script:Cfg.table_folder }
+  if ($script:Cfg.table_folder)  {
+    $tf = Expand-LauncherPath $script:Cfg.table_folder
+    $folders += $tf
+    # tables in their own sub folder (VPX 10.9 layout): pictures next to the .vpx are found there
+    $seen = @{}
+    foreach ($t in $script:Tables) {
+      if ($t.Folder -ne '' -and -not $seen.ContainsKey($t.Folder)) { $seen[$t.Folder] = $true; $folders += [System.IO.Path]::Combine($tf, $t.Folder) }
+    }
+  }
   $folders += (Join-Path $Root 'previews')
   foreach ($f in $folders) {
     if (-not [System.IO.Directory]::Exists($f)) { continue }
@@ -837,6 +864,7 @@ function Update-TableList {
     [void]$item.SubItems.Add($(if ($has) { $mark -join ' ' } else { '-' }))
     [void]$item.SubItems.Add($(if ($t.Vpx -ne '') { $t.Vpx } else { '(A)' }))
     if (-not $has) { $item.ForeColor = [System.Drawing.Color]::FromArgb(170, 60, 60) }
+    $item.ToolTipText = $t.Filename   # with the sub folder, if there is one
     $item.Tag = $t
     [void]$lv.Items.Add($item)
     $count++
@@ -975,6 +1003,7 @@ function Update-Steps {
   else {
     $missing = 0
     foreach ($t in $script:Tables) { if (-not [System.IO.File]::Exists([System.IO.Path]::Combine($folder, $t.Filename))) { $missing++ } }
+    $missing += @($script:InvalidTables).Count   # Filename not allowed (absolute path, "..", 2+ folders)
     if ($missing -eq 0) { Set-Step $script:Steps[1] ($script:Tables.Count -gt 0) ((T 's2_ok') -f $script:Tables.Count) }
     else { Set-Step $script:Steps[1] $false ((T 's2_some') -f $script:Tables.Count, $missing) }
   }
@@ -1574,7 +1603,7 @@ try {
     $lv = $script:ListTables
     $lv.Location = New-Object System.Drawing.Point(674, 64)
     $lv.Size = New-Object System.Drawing.Size(420, 664)
-    $lv.View = 'Details'; $lv.FullRowSelect = $true; $lv.MultiSelect = $true; $lv.HideSelection = $false
+    $lv.View = 'Details'; $lv.FullRowSelect = $true; $lv.ShowItemToolTips = $true; $lv.MultiSelect = $true; $lv.HideSelection = $false
     [void]$lv.Columns.Add((T 'lv_title'), 138)
     [void]$lv.Columns.Add((T 'lv_mfg'), 80)
     [void]$lv.Columns.Add((T 'lv_year'), 40)

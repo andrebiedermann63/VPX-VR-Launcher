@@ -580,6 +580,12 @@ func init_preview_loader():
 	if not image_folder_path.is_empty():
 		folders.append(resolve_path(image_folder_path))
 	folders.append(resolve_path(table_folder_path))
+	# Tables in their own sub folder (VPX 10.9 layout): pictures next to the .vpx are found there
+	var seen_sub := {}
+	for t_item in all_tables:
+		if t_item["valid"] and not t_item["folder"].is_empty() and not seen_sub.has(t_item["folder"].to_lower()):
+			seen_sub[t_item["folder"].to_lower()] = true
+			folders.append(resolve_path(table_folder_path).path_join(t_item["folder"]))
 	folders.append(get_base_dir().path_join("previews"))
 	var count: int = preview_loader.build_index(folders)
 	print("Preview images found: ", count)
@@ -594,8 +600,10 @@ func init_preview_loader():
 func write_missing_previews_list():
 	var missing: PackedStringArray = []
 	for t_item in all_tables:
-		if preview_loader.find_image(t_item["filename"]).is_empty() and preview_loader.find_video(t_item["filename"]).is_empty():
-			missing.append(t_item["filename"].get_basename())
+		if not t_item["valid"]:
+			continue
+		if preview_loader.find_image(t_item["file"]).is_empty() and preview_loader.find_video(t_item["file"]).is_empty():
+			missing.append(t_item["file"].get_basename())
 
 	var path = get_base_dir().path_join("missing_previews.txt")
 	if missing.is_empty():
@@ -755,13 +763,13 @@ func update_preview():
 	meta_text += "  ·  VPX " + vk + (" · " + vlabel if not vlabel.is_empty() else "")
 	set_caption_text(preview_caption_meta, meta_text)
 
-	var path = preview_loader.find_image(t_row["filename"])
+	var path = preview_loader.find_image(t_row["file"])
 	preview_current_path = path
 	var no_image_text = t("preview_no_image", "NO PREVIEW IMAGE\n\n{title}").replace("{title}", t_row["title"])
 
 	# Image or video? The chosen kind first, the other one as fallback.
 	var image_ok: bool = not path.is_empty() and not preview_loader.is_failed(path)
-	var vid_path: String = preview_loader.find_video(t_row["filename"])
+	var vid_path: String = preview_loader.find_video(t_row["file"])
 	var video_ok: bool = not vid_path.is_empty() and not video_failed.has(vid_path) and video_player != null
 	var use_video: bool = video_ok and (preview_media == "video" or not image_ok)
 
@@ -900,7 +908,7 @@ func prefetch_previews():
 				idx = posmod(idx, total)
 			elif idx < 0 or idx >= total:
 				continue
-			preview_loader.request(preview_loader.find_image(displayed_tables[idx]["filename"]))
+			preview_loader.request(preview_loader.find_image(displayed_tables[idx]["file"]))
 
 func _on_preview_texture_ready(path: String):
 	if path == preview_current_path:
@@ -1192,6 +1200,7 @@ func load_csv():
 	print("tables.csv read as ", csv_encoding)
 
 	var is_header = true
+	var skipped := 0
 	var vpx_col := -1
 	var extra_cols: Array[int] = []
 	for line in res["text"].replace("\r\n", "\n").replace("\r", "\n").split("\n"):
@@ -1210,9 +1219,10 @@ func load_csv():
 			continue
 		var row := parse_csv_line(line)
 		if row.size() >= 5:
-			var fn = row[3].strip_edges()
-			if not fn.to_lower().ends_with(".vpx"):
-				fn += ".vpx"
+			var tp := parse_table_path(row[3])
+			if not tp["ok"]:
+				skipped += 1
+				launcher_log("tables.csv: table skipped, Filename '%s': %s" % [row[3], tp["reason"]])
 			var variant := ""
 			if vpx_col >= 0 and row.size() > vpx_col:
 				variant = row[vpx_col].strip_edges().to_upper()
@@ -1223,12 +1233,49 @@ func load_csv():
 				"title": row[0].strip_edges(),
 				"manufacturer": row[1].strip_edges(),
 				"year": int(row[2].strip_edges()),
-				"filename": fn,
+				"filename": row[3],         # exactly as in tables.csv (written back unchanged)
+				"file": tp["file"],         # file name without folder: display, sorting, pictures, logs
+				"rel": tp["rel"],           # path relative to the tables folder, with "\\"
+				"folder": tp["folder"],     # sub folder or ""
+				"valid": tp["ok"],
 				"stars": int(row[4].strip_edges()),
 				"vpx": variant,
 				"extra": extra
 			})
 	print("tables.csv: ", all_tables.size(), " tables, VPX column ", "found" if vpx_col >= 0 else "not present (all tables use variant A)")
+	if skipped > 0:
+		print("tables.csv: ", skipped, " tables skipped because of an invalid Filename (see launcher.log)")
+
+# Filename in tables.csv: relative to the tables folder, either just the file
+#   24 (Stern 2009) v.2.4.1.vpx
+# or one sub folder and the file (folder layout of VPX 10.9, one folder per table):
+#   Checkpoint (Data East 1991)\Checkpoint (Data East 1991)2.1.vpx
+# "\" and "/" both work. Absolute paths, "..", empty parts and more than one folder level are refused.
+# ".vpx" is added for the path if it is missing (the field itself is written back unchanged).
+func parse_table_path(raw: String) -> Dictionary:
+	var res := {"ok": false, "rel": "", "file": "", "folder": "", "reason": ""}
+	var s := raw.strip_edges().replace("/", "\\")
+	if s.is_empty():
+		res["reason"] = "empty"
+		return res
+	if not s.to_lower().ends_with(".vpx"):
+		s += ".vpx"
+	res["file"] = s.get_slice("\\", s.get_slice_count("\\") - 1)
+	if s.begins_with("\\") or s.contains(":"):
+		res["reason"] = "absolute path not allowed"
+		return res
+	var parts := s.split("\\")
+	if parts.size() > 2:
+		res["reason"] = "more than one folder level"
+		return res
+	for part in parts:
+		if part.strip_edges().is_empty() or part == ".." or part == ".":
+			res["reason"] = "empty part, '.' or '..' not allowed"
+			return res
+	res["ok"] = true
+	res["rel"] = s
+	res["folder"] = parts[0] if parts.size() == 2 else ""
+	return res
 
 func save_csv():
 	var csv_file = get_base_dir().path_join("tables.csv")
@@ -1275,7 +1322,7 @@ func change_selected_table_stars(delta: int):
 	table["stars"] = new_stars
 
 	for t_item in all_tables:
-		if t_item["filename"] == table["filename"]:
+		if is_same(t_item, table) or t_item["filename"] == table["filename"]:
 			t_item["stars"] = new_stars
 			break
 
@@ -1286,7 +1333,7 @@ func save_state():
 	var path = get_base_dir().path_join("last_state.txt")
 	var f = FileAccess.open(path, FileAccess.WRITE)
 	if f:
-		var cur_fn = displayed_tables[selected_index]["filename"] if not displayed_tables.is_empty() else ""
+		var cur_fn = displayed_tables[selected_index]["file"] if not displayed_tables.is_empty() else ""
 		f.store_line(str(active_filter_index))
 		f.store_line(cur_fn)
 		f.close()
@@ -1303,11 +1350,16 @@ func load_last_state():
 
 func apply_filter():
 	if filters.is_empty():
-		displayed_tables = all_tables.duplicate()
+		displayed_tables.clear()
+		for t_item in all_tables:
+			if t_item["valid"]:
+				displayed_tables.append(t_item)
 	else:
 		var current_filter = filters[active_filter_index]
 		displayed_tables.clear()
 		for t_item in all_tables:
+			if not t_item["valid"]:
+				continue
 			if current_filter["stars"].to_lower() != "all":
 				var allowed = current_filter["stars"].split(",")
 				var match_star = false
@@ -1360,10 +1412,11 @@ func restore_selected_table_position():
 		var f = FileAccess.open(path, FileAccess.READ)
 		if f:
 			f.get_line()
-			var last_fn = f.get_line().strip_edges()
+			# file name without folder (older versions wrote the whole Filename field)
+			var last_fn: String = f.get_line().strip_edges().replace("\\", "/").get_file().to_lower()
 			f.close()
 			for i in range(displayed_tables.size()):
-				if displayed_tables[i]["filename"] == last_fn:
+				if displayed_tables[i]["file"].to_lower() == last_fn:
 					selected_index = i
 					break
 
@@ -1371,7 +1424,7 @@ func sort_tables():
 	if view_details_mode:
 		displayed_tables.sort_custom(func(a, b): return a["title"].naturalnocasecmp_to(b["title"]) < 0)
 	else:
-		displayed_tables.sort_custom(func(a, b): return a["filename"].naturalnocasecmp_to(b["filename"]) < 0)
+		displayed_tables.sort_custom(func(a, b): return a["file"].naturalnocasecmp_to(b["file"]) < 0)
 
 func update_display():
 	if not sub_viewport:
@@ -1478,7 +1531,7 @@ func update_display():
 				row_stars[slot].text = star_str
 				row_stars[slot].add_theme_color_override("font_color", Color(1.0, 0.9, 0.2) if is_center else Color(0.8, 0.7, 0.3))
 			else:
-				row_titles[slot].text = "  " + t_row["filename"]
+				row_titles[slot].text = "  " + t_row["file"]
 				row_titles[slot].add_theme_color_override("font_color", Color.WHITE if is_center else Color(0.9, 0.9, 0.9))
 				row_mfgs[slot].visible = false
 				row_years[slot].visible = false
@@ -1680,7 +1733,7 @@ func jump_letter(dir: int):
 	update_display()
 
 func get_sort_key(table: Dictionary) -> String:
-	return table["title"] if view_details_mode else table["filename"]
+	return table["title"] if view_details_mode else table["file"]
 
 func to_win_path(p: String) -> String:
 	return p.replace("/", "\\").trim_suffix("\\")
@@ -1742,10 +1795,11 @@ func launch_table():
 	is_holding_esc = false
 	esc_hold_time = 0.0
 
-	var fn = table["filename"]
-	if not fn.to_lower().ends_with(".vpx"):
-		fn += ".vpx"
-	var table_path = to_win_path(table_folder_path) + "\\" + fn
+	var fn: String = table["file"]
+	if not table["valid"]:
+		return
+	# Full path = tables folder + Filename (with its sub folder, if there is one)
+	var table_path = to_win_path(resolve_path(table_folder_path)).trim_suffix("\\") + "\\" + table["rel"]
 	var variant := table_variant(table)
 	var vpx_exe := ""
 	if vpx_variants.has(variant):
@@ -1767,6 +1821,8 @@ func launch_table():
 		return
 	if not FileAccess.file_exists(table_path.replace("\\", "/")):
 		push_error("Table not found: " + table_path)
+		show_info(t("table_not_found", "Table file not found:\n{path}").replace("{path}", table_path))
+		launcher_log("NOT started: table file not found: " + table_path)
 		return
 	var script_path = get_relaunch_script()
 	if script_path.is_empty():

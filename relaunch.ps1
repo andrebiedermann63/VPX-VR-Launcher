@@ -211,7 +211,7 @@ public static class LauncherFocus {
                 var sb = new StringBuilder(256);
                 GetWindowText(h, sb, 256);
                 string t = sb.ToString();
-                if (t.IndexOf("Player", StringComparison.OrdinalIgnoreCase) >= 0 && !t.StartsWith("Visual Pinball - ")) {
+                if ((t.IndexOf("Player", StringComparison.OrdinalIgnoreCase) >= 0 || t.IndexOf("Desktop Display", StringComparison.OrdinalIgnoreCase) >= 0) && !t.StartsWith("Visual Pinball - ")) {
                     found = h;
                     return false;
                 }
@@ -282,7 +282,8 @@ public static class LauncherFocus {
 function Test-PlayerWindow([string[]]$titles) {
     # The table window is "Visual Pinball Player"; the editor is "Visual Pinball - [table]"
     foreach ($t in $titles) {
-        if ($t -match 'Player' -and $t -notmatch '^Visual Pinball - ') { return $true }
+        # VPX 10.9 (BGFX/VR): the table window is "Visual Pinball Desktop Display"
+        if (($t -match 'Player' -or $t -match 'Desktop Display') -and $t -notmatch '^Visual Pinball - ') { return $true }
     }
     return $false
 }
@@ -348,14 +349,15 @@ try {
                     Log ("Table window: {0}" -f [LauncherFocus]::Describe($ph))
                 }
                 if (((Get-Date) - $playerSince).TotalSeconds -le $FocusSeconds) {
-                    $fgPid = [LauncherFocus]::ForegroundPid()
-                    if ($fgPid -ne $vpx.Id) {
+                    # VPX 10.9 has several own windows (Virtual DMD, ...): the table window itself
+                    # must have the focus, not just any window of the VPX process
+                    if (-not [LauncherFocus]::IsForeground($ph)) {
                         $focusTakes++
                         if ($focusTakes -le 10) {
                             Log ("VPX does not have the focus ('{0}' has it) -> bringing VPX to the front" -f [LauncherFocus]::ForegroundTitle())
                         }
                         [void][LauncherFocus]::Bring($ph)
-                        if ($focusTakes -ge 3 -and -not $vpxClicked -and [LauncherFocus]::ForegroundPid() -ne $vpx.Id) {
+                        if ($focusTakes -ge 3 -and -not $vpxClicked -and -not [LauncherFocus]::IsForeground($ph)) {
                             Log "Still no focus -> clicking into the VPX table window"
                             [LauncherFocus]::ClickCenter($ph)
                             $vpxClicked = $true

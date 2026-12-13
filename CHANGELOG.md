@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 26
+
+- **VPX 10.9:** the return to the launcher and the focus guard also recognise the table window of VPX 10.9
+  ("Visual Pinball Desktop Display"). The focus guard now checks that the table window itself has the focus,
+  not just any window of VPX (10.9 also opens e.g. a Virtual DMD window).
+
 ## Version 25
 
 - **Tables in their own folder (VPX 10.9 layout):** the column `Filename` of `tables.csv` may now hold one sub folder,

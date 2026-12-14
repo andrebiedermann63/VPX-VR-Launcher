@@ -1,32 +1,36 @@
-<!-- VPX-VR-Launcher 24 -->
-**Download:** `VPX-VR-Launcher-24-Windows.zip` below – unpack it and follow `README.txt`.
+<!-- VPX-VR-Launcher 26 -->
+**Download:** `VPX-VR-Launcher-26-Windows.zip` below – unpack it and follow `README.txt`.
 
 ## English
 
-### New: several VPX versions (variants A–D)
-- Up to four VPX programs, each with its own name and start options – e.g. 10.8 GL, 10.8 BGFX, 10.9 and later 11. Nothing depends on a version number, any VPX build can go into a free slot.
-- Each table starts with the variant in the new column `VPX` of `tables.csv`. Tables without a variant use A, so everything works as before until you assign one.
-- **Setup:** the *Paths* tab has the four variants (name, program, start options). In the table list a right-click sets the variant of the selected tables (several at once with Ctrl/Shift), and the new filter "Only tables without VPX variant" helps with sorting. "Getting started" lists tables whose variant has no working program.
-- **Launcher:** shows the variant below the preview ("VPX C · 10.9"). A table whose variant has no program, or whose program is missing, is not started – a message in the headset says why.
+### New: ready for VPX 10.9
+- **VPX 10.9 folder layout:** tables can now sit in their own folder – one folder per table, as VPX 10.9 organises them. In `tables.csv` the column `Filename` then holds the folder and the file, e.g. `Checkpoint (Data East 1991)\Checkpoint (Data East 1991)2.1.vpx`. Tables with only a file name keep working, both forms can be mixed.
+- VPX gets the full path; `.ini`, `.vbs`, `.directb2s`, preview pictures and videos are found next to the `.vpx` in its folder.
+- List, sorting, pictures and the last selected table use the file name without the folder – renaming a table folder changes nothing else.
+- **VPX 10.9 windows:** the hand-off back to the launcher and the focus guard recognise the table window of VPX 10.9 ("Visual Pinball Desktop Display") and make sure the table window itself gets the keyboard focus, not e.g. the Virtual DMD.
+- Together with the VPX variants of version 24, VPX 10.8 and 10.9 run side by side: each table starts with the VPX version you assign to it.
 
-### Notes
-- On its first start the setup adds the column `VPX` to `tables.csv` and sets all tables to A. Before that it keeps a copy as `tables.before-vpx.csv`. Order, other columns and the encoding of the file are kept.
-- Your old settings (`vpx_exe`, `vpx_arguments`) are taken over as variant A. The setup keeps writing them too, so an older launcher still works with the same settings file.
-- If you create `tables.csv` with your own tool or spreadsheet: keep the `VPX` column (letter A–D, empty = A), otherwise the variants are lost on the next export.
+### Also
+- A table whose `.vpx` is missing shows a message in the headset instead of doing nothing.
+- `Filename` is written back exactly as it is in `tables.csv` (stars in the launcher, variants in the setup).
+- Not allowed in `Filename`: absolute paths, `..` and more than one folder level – such tables are skipped and noted in `launcher.log`.
+- Setup: the tooltip of a table in the list shows its `Filename` with the folder.
 
-**Updating from version 23:** copy the new files over the old ones, but keep your own `launcher_settings.ini` (skip that file). Then open the setup once and fill in the variants you need under *Paths*. `tables.csv` is not part of the download.
+**Updating from version 24:** copy the new files over the old ones, but keep your own `launcher_settings.ini` (skip that file). `tables.csv` is not part of the download.
 
 ## Deutsch
 
-### Neu: mehrere VPX-Versionen (Varianten A–D)
-- Bis zu vier VPX-Programme, jedes mit eigenem Namen und eigenen Startoptionen – z. B. 10.8 GL, 10.8 BGFX, 10.9 und später 11. Nichts hängt an einer Versionsnummer, jede VPX-Version kann einen freien Platz belegen.
-- Jeder Tisch startet mit der Variante aus der neuen Spalte `VPX` in `tables.csv`. Tische ohne Variante laufen mit A – bis zur ersten Zuordnung bleibt also alles wie bisher.
-- **Setup:** Im Tab *Pfade* stehen die vier Varianten (Name, Programm, Startoptionen). In der Tischliste setzt ein Rechtsklick die Variante der markierten Tische (mehrere gleichzeitig mit Ctrl/Shift), der neue Filter „Nur Tische ohne VPX-Variante“ hilft beim Zuordnen. „Erste Schritte“ listet Tische auf, deren Variante kein funktionierendes Programm hat.
-- **Launcher:** zeigt die Variante unter der Vorschau („VPX C · 10.9“). Ein Tisch, dessen Variante kein Programm hat oder dessen Programm fehlt, wird nicht gestartet – eine Meldung im Headset sagt warum.
+### Neu: bereit für VPX 10.9
+- **Ordnerstruktur von VPX 10.9:** Tische dürfen jetzt in einem eigenen Ordner liegen – ein Ordner pro Tisch, so wie VPX 10.9 sie ablegt. In `tables.csv` steht in der Spalte `Filename` dann Ordner und Datei, z. B. `Checkpoint (Data East 1991)\Checkpoint (Data East 1991)2.1.vpx`. Tische mit reinem Dateinamen laufen weiter, beide Formen lassen sich mischen.
+- VPX bekommt den vollen Pfad; `.ini`, `.vbs`, `.directb2s`, Vorschaubilder und -videos werden neben der `.vpx` im Tischordner gefunden.
+- Liste, Sortierung, Bilder und der zuletzt gewählte Tisch laufen über den Dateinamen ohne Ordner – ein umbenannter Tischordner ändert sonst nichts.
+- **Fenster von VPX 10.9:** Die Rückkehr in den Launcher und der Fokus-Schutz erkennen das Tischfenster von VPX 10.9 („Visual Pinball Desktop Display“) und sorgen dafür, dass das Tischfenster selbst den Tastaturfokus bekommt und nicht z. B. das Virtual DMD.
+- Zusammen mit den VPX-Varianten aus Version 24 laufen VPX 10.8 und 10.9 parallel: Jeder Tisch startet mit der VPX-Version, die du ihm zuweist.
 
-### Hinweise
-- Beim ersten Start ergänzt das Setup in `tables.csv` die Spalte `VPX` und setzt alle Tische auf A. Vorher legt es die Kopie `tables.before-vpx.csv` an. Reihenfolge, weitere Spalten und Kodierung der Datei bleiben erhalten.
-- Die alten Einstellungen (`vpx_exe`, `vpx_arguments`) werden als Variante A übernommen. Das Setup schreibt sie weiterhin mit, damit auch ein älterer Launcher mit derselben Einstellungsdatei läuft.
-- Wer `tables.csv` mit einem eigenen Werkzeug oder einer Tabelle erzeugt: die Spalte `VPX` beibehalten (Buchstabe A–D, leer = A), sonst gehen die Varianten beim nächsten Export verloren.
+### Ausserdem
+- Fehlt die `.vpx` eines Tisches, erscheint eine Meldung im Headset, statt dass einfach nichts passiert.
+- `Filename` wird genau so zurückgeschrieben, wie es in `tables.csv` steht (Sterne im Launcher, Varianten im Setup).
+- Nicht erlaubt in `Filename`: absolute Pfade, `..` und mehr als eine Ordnerebene – solche Tische werden übersprungen und in `launcher.log` notiert.
+- Setup: Der Tooltip eines Tisches in der Liste zeigt `Filename` mit Ordner.
 
-**Update von Version 23:** Die neuen Dateien über die alten kopieren, aber die eigene `launcher_settings.ini` behalten (diese Datei überspringen). Danach das Setup einmal öffnen und unter *Pfade* die gewünschten Varianten eintragen. `tables.csv` ist nicht im Download enthalten.
+**Update von Version 24:** Die neuen Dateien über die alten kopieren, aber die eigene `launcher_settings.ini` behalten (diese Datei überspringen). `tables.csv` ist nicht im Download enthalten.

@@ -10,6 +10,11 @@
 </p>
 
 <p align="center">
+  <b>New: ready for VPX 10.9</b> – supports the new folder layout with one folder per table,
+  and runs VPX 10.8 and 10.9 side by side.
+</p>
+
+<p align="center">
   <a href="https://www.youtube.com/watch?v=_CGV8Xbxxxk"><img src="https://img.youtube.com/vi/_CGV8Xbxxxk/maxresdefault.jpg" width="720" alt="VPX VR Launcher on YouTube"></a><br>
   <sub>▶ Watch the video on YouTube</sub>
 </p>
@@ -30,6 +35,7 @@ the game is over, you are back in the launcher.
 - **Filters your way** – any number of filters by stars, years and manufacturers, including several manufacturers or “all except”.
 - **Rate your tables** – give tables 0 to 5 stars right in the headset. Ratings are saved to `tables.csv` and work in the filters immediately.
 - **Several VPX versions** – up to four VPX programs (e.g. 10.8 GL, 10.8 BGFX, 10.9); each table starts with the one you choose for it.
+- **VPX 10.9 folder layout** – tables can sit in their own folder (one folder per table, as in VPX 10.9) or all together in one folder, mixed as you like. Pictures and videos next to the `.vpx` are found in its folder.
 - **Three worlds** – chrome pinballs drifting through a Menger sponge, cabinets with golden wings circling around you (a tribute to the *Flying Toasters*), or a plain sky.
 - **Clean hand-off to VPX** – starts VPX straight into the table, keeps the focus on the game, closes helpers like B2S and PinUP afterwards and brings the launcher back with keyboard focus.
 - **Setup with preview** – `Setup.exe` sets paths, display and filters in one window, lists every table with its preview and finds missing pictures.
@@ -61,9 +67,9 @@ download them there and choose their folder in the setup (Display tab). Without 
 ## Requirements
 
 - Windows, 64-bit
-- [Visual Pinball X](https://github.com/vpinball/vpinball) 10.8 with VR
+- [Visual Pinball X](https://github.com/vpinball/vpinball) 10.8 or 10.9 with VR (both can be used side by side)
 - An OpenXR headset and runtime
-- Tested with: Pimax headset, VPX 10.8, RTX 4090
+- Tested with: Pimax headset, VPX 10.8 and 10.9, RTX 4090
 
 ## Installation
 

@@ -31,3 +31,5 @@ Prompt.md
 # (tables*.csv would be imported as translations; docs/ has its own .gdignore)
 *.csv.import
 /docs/**/*.import
+# Product sheet builder output
+/tools_sheet/build/

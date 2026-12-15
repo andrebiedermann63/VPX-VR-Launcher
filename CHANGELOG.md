@@ -1,5 +1,15 @@
 # Changelog
 
+## Version 27
+
+- **Start file (.bat) has priority:** if a table has a `.bat` with the same name next to its `.vpx`
+  (e.g. `X.bat` for `X.vpx`, as written by Spike2Vpx), the launcher starts the `.bat` instead of VPX.
+  The start file chooses the VPX program and options itself; the table's VPX variant does not matter then.
+  `relaunch.ps1` waits for the VPX the start file opens, watches it as usual (focus guard, dialogs, editor),
+  waits for the start file to finish its clean-up (up to 2 minutes, never ended) and then brings the launcher back.
+- The launcher shows "Start file .bat" below the preview instead of the VPX variant; the setup shows `.bat`
+  in the VPX column (tooltip explains it) and does not count such tables as "variant without a program".
+
 ## Version 26
 
 - **VPX 10.9:** the return to the launcher and the focus guard also recognise the table window of VPX 10.9

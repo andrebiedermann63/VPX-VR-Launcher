@@ -758,9 +758,12 @@ func update_preview():
 	if t_row["stars"] > 0:
 		meta_text += "  ·  " + "★".repeat(t_row["stars"])
 	# which VPX the table starts with, e.g. "VPX C · 10.9"
-	var vk := table_variant(t_row)
-	var vlabel: String = vpx_variants[vk]["label"] if vpx_variants.has(vk) else ""
-	meta_text += "  ·  VPX " + vk + (" · " + vlabel if not vlabel.is_empty() else "")
+	if not table_start_file(t_row).is_empty():
+		meta_text += "  ·  " + t("start_file_caption", "Start file .bat")
+	else:
+		var vk := table_variant(t_row)
+		var vlabel: String = vpx_variants[vk]["label"] if vpx_variants.has(vk) else ""
+		meta_text += "  ·  VPX " + vk + (" · " + vlabel if not vlabel.is_empty() else "")
 	set_caption_text(preview_caption_meta, meta_text)
 
 	var path = preview_loader.find_image(t_row["file"])
@@ -1787,6 +1790,17 @@ func show_info(text: String) -> void:
 	info_time = 5.0
 
 
+# Start file: a .bat with the same name as the table, next to the .vpx
+# (e.g. "X.bat" for "X.vpx", written by tools like Spike2Vpx). It has priority over VPX:
+# the start file decides which VPX program and options are used. Returns "" if there is none.
+func table_start_file(table: Dictionary) -> String:
+	if not table.get("valid", false):
+		return ""
+	var rel: String = table["rel"]
+	var bat_rel := rel.substr(0, rel.length() - 4) + ".bat"   # rel always ends with ".vpx"
+	var bat := to_win_path(resolve_path(table_folder_path)).trim_suffix("\\") + "\\" + bat_rel
+	return bat if FileAccess.file_exists(bat.replace("\\", "/")) else ""
+
 func launch_table():
 	if displayed_tables.is_empty():
 		return
@@ -1804,17 +1818,21 @@ func launch_table():
 	var vpx_exe := ""
 	if vpx_variants.has(variant):
 		vpx_exe = to_win_path(vpx_variants[variant]["exe"])
+	var start_file := table_start_file(table)
 
 	# Check first: better stay in the launcher than start into nothing
-	if not vpx_variants.has(variant):
+	# (with a start file the VPX program comes from the start file, the variant does not matter)
+	if not start_file.is_empty():
+		launcher_log("Start file found, it has priority over VPX: " + start_file)
+	elif not vpx_variants.has(variant):
 		show_info(t("vpx_variant_unknown", "Unknown VPX variant {variant} for this table.\nUse A, B, C or D in tables.csv (column VPX).").replace("{variant}", variant))
 		launcher_log("NOT started: unknown VPX variant '%s' for %s" % [variant, fn])
 		return
-	if vpx_exe.is_empty():
+	elif vpx_exe.is_empty():
 		show_info(t("vpx_variant_missing", "VPX variant {variant} is not set up.\nChoose its program in Setup (Paths).").replace("{variant}", variant))
 		launcher_log("NOT started: VPX variant %s has no program, table %s" % [variant, fn])
 		return
-	if not FileAccess.file_exists(vpx_exe.replace("\\", "/")):
+	elif not FileAccess.file_exists(vpx_exe.replace("\\", "/")):
 		push_error("VPX not found: " + vpx_exe)
 		show_info(t("vpx_exe_not_found", "VPX program of variant {variant} not found:\n{path}").replace("{variant}", variant).replace("{path}", vpx_exe))
 		launcher_log("NOT started: VPX program of variant %s not found: %s" % [variant, vpx_exe])
@@ -1837,11 +1855,15 @@ func launch_table():
 		"-ExecutionPolicy", "Bypass",
 		"-WindowStyle", "Hidden",
 		"-File", to_win_path(ProjectSettings.globalize_path(script_path)),
-		"-VpxExe", vpx_exe,
 		"-Variant", variant,
 		"-Table", table_path,
 		"-Launcher", to_win_path(OS.get_executable_path()),
 	])
+	# an empty argument could shift the following ones, so -VpxExe only when there is a program
+	if not vpx_exe.is_empty():
+		args.append_array(["-VpxExe", vpx_exe])
+	if not start_file.is_empty():
+		args.append_array(["-StartBat", start_file])
 	if OS.has_feature("editor"):
 		args.append_array(["-ProjDir", to_win_path(ProjectSettings.globalize_path("res://"))])
 
@@ -1850,7 +1872,10 @@ func launch_table():
 		launcher_log("ERROR: PowerShell could not be started for " + table_path)
 		return
 
-	quit_launcher("table started with VPX variant %s: %s" % [variant, table_path])
+	if start_file.is_empty():
+		quit_launcher("table started with VPX variant %s: %s" % [variant, table_path])
+	else:
+		quit_launcher("table started with its start file: %s" % start_file)
 
 func _process(delta):
 	if info_time > 0.0:

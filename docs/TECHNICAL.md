@@ -68,6 +68,11 @@ are refused (table skipped, `launcher.log`). The launcher starts VPX with the fu
 the *Filename* view and `last_state.txt` use the file name without the folder. Pictures and videos next to the `.vpx`
 are found in the table's folder. Launcher and setup write the field back exactly as it was read (no `.vpx` added,
 nothing normalised), so a row is always found by its complete `Filename`.
+
+**Start file:** `<table>.bat` next to `<table>.vpx` has priority (main.gd `table_start_file()`). The launcher then
+passes `-StartBat` (and `-VpxExe` only if the variant has a program) to `relaunch.ps1`, which runs the .bat hidden
+via `cmd /d /c`, waits without a time limit for a new VPX process (`VPinball*` or a configured VPX program name),
+watches it like its own and afterwards waits up to 120 s for the .bat to finish. The .bat is never ended.
 Columns the launcher and the setup do not know are kept when they write the file back (stars, variants).
 When the setup opens a `tables.csv` without the column `VPX`, it adds it once and sets every table to `A`.
 A table with a variant whose program is not set up (or not found) is not started; the launcher shows a message

@@ -3,6 +3,13 @@
 # Called hidden by the launcher:
 #   powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File relaunch.ps1 `
 #       -VpxExe "...\VPinballX_BGFX64.exe" -Table "...\tables\X.vpx" or "...\tables\X (Maker 1991)\X.vpx" -Launcher "...\VPX_VR_Launcher.exe" [-ProjDir "..."]
+#       [-StartBat "...\tables\X (Maker 1991)\X.bat"]
+#
+# Start file: if the table has a .bat with the same name next to the .vpx (e.g. written by
+# Spike2Vpx), the launcher passes it as -StartBat. It has priority: the .bat is started instead
+# of VPX and decides itself which VPX program and options it uses. This script then waits for
+# the VPX process the .bat opens, watches it like its own (dialogs, focus guard, editor) and,
+# after VPX has closed, waits for the .bat to finish its own clean-up. The .bat is never ended.
 #
 # Steps:
 #   1. Start VPX with the table (program from the launcher, options from launcher_settings.ini:
@@ -24,7 +31,8 @@
 # Keep this file pure ASCII (Windows PowerShell 5.1 reads it without BOM).
 
 param(
-    [Parameter(Mandatory = $true)][string]$VpxExe,
+    [string]$VpxExe = "",
+    [string]$StartBat = "",
     [string]$Variant = "A",
     [Parameter(Mandatory = $true)][string]$Table,
     [Parameter(Mandatory = $true)][string]$Launcher,
@@ -60,6 +68,7 @@ $variantArgs = ""
 $CloseEditor = $true
 $FocusSeconds = 20
 $HelperList = "B2SBackglassServerEXE, PinUpDisplay, PinUpPlayer"
+$VpxExeNames = @{}   # process names of the configured VPX programs (for a start file's VPX)
 $ini = Join-Path $PSScriptRoot "launcher_settings.ini"
 if (Test-Path -LiteralPath $ini) {
     foreach ($line in [System.IO.File]::ReadAllLines($ini)) {
@@ -68,6 +77,9 @@ if (Test-Path -LiteralPath $ini) {
             $legacyArgs = $Matches[1].Trim().Trim('"').Trim()
         } elseif ($l -match ('^' + $argsKey + '\s*=(.*)$')) {
             $variantArgs = $Matches[1].Trim().Trim('"').Trim()
+        } elseif ($l -match '^vpx_exe(_[a-d])?\s*=(.*)$') {
+            $v = $Matches[2].Trim().Trim('"').Trim()
+            if ($v) { $VpxExeNames[[System.IO.Path]::GetFileNameWithoutExtension($v).ToLower()] = $true }
         } elseif ($l -match '^helper_processes\s*=(.*)$') {
             $HelperList = $Matches[1].Trim().Trim('"')
         } elseif ($l -match '^vpx_focus_seconds\s*=(.*)$') {
@@ -83,7 +95,11 @@ if ($variantArgs -ne "") { $VpxArgs = $variantArgs }
 elseif ($Variant -eq "A" -and $legacyArgs -ne "") { $VpxArgs = $legacyArgs }
 # Helper names: comma separated, ".exe" optional, empty list = feature off
 $HelperNames = @($HelperList.Split(',') | ForEach-Object { ($_.Trim() -replace '(?i)\.exe$', '').Trim() } | Where-Object { $_ -ne '' })
-Log "VPX variant: $Variant  |  program: $VpxExe"
+if ($StartBat) {
+    Log "Start file (has priority, chooses VPX program and options itself): $StartBat"
+} else {
+    Log "VPX variant: $Variant  |  program: $VpxExe"
+}
 Log "VPX arguments: $VpxArgs  |  close_vpx_editor: $CloseEditor  |  vpx_focus_seconds: $FocusSeconds"
 Log ("Helper programs to end after the table: {0}" -f $(if ($HelperNames.Count) { $HelperNames -join ', ' } else { '(none)' }))
 
@@ -294,17 +310,53 @@ $helpersBefore = @{}
 foreach ($p in (Get-HelperProcesses)) { $helpersBefore[$p.Id] = $true }
 if ($helpersBefore.Count) { Log ("Helper programs already running before the table (left alone): {0}" -f (($helpersBefore.Keys | ForEach-Object { $_ }) -join ', ')) }
 
+# VPX processes (any VPinball*.exe or a configured VPX program): to find the VPX a start file opens
+function Get-VpxProcesses {
+    return @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
+        $_.ProcessName -like 'VPinball*' -or $VpxExeNames.ContainsKey($_.ProcessName.ToLower()) })
+}
+
+$starter = $null
 try {
     Log "Starting VPX: $Table"
     # The table may sit in its own sub folder (VPX 10.9 layout); VPX gets the full path and finds
     # .ini, .vbs, .directb2s etc. next to the .vpx itself.
     Log ("Table: {0} | folder: {1}" -f [System.IO.Path]::GetFileName($Table), [System.IO.Path]::GetDirectoryName($Table))
     if (-not (Test-Path -LiteralPath $Table -PathType Leaf)) { Log "WARNING: table file not found (VPX is started anyway): $Table" }
-    $vpx = Start-Process -FilePath $VpxExe `
-                         -ArgumentList ('{0} "{1}"' -f $VpxArgs, $Table) `
-                         -WorkingDirectory (Split-Path -Parent $VpxExe) `
-                         -PassThru -ErrorAction Stop
-    $null = $vpx.Handle   # otherwise ExitCode is empty after waiting (PowerShell quirk)
+    $vpx = $null
+    if ($StartBat) {
+        # Start file instead of VPX (hidden console), then wait for the VPX process it opens.
+        # No time limit and nothing is ended: the .bat may first start an emulator or similar.
+        $vpxBefore = @{}
+        foreach ($p in (Get-VpxProcesses)) { $vpxBefore[$p.Id] = $true }
+        $batStart = Get-Date
+        $starter = Start-Process -FilePath $env:ComSpec `
+                                 -ArgumentList ('/d /c ""{0}""' -f $StartBat) `
+                                 -WorkingDirectory (Split-Path -Parent $StartBat) `
+                                 -WindowStyle Hidden -PassThru -ErrorAction Stop
+        $null = $starter.Handle
+        Log ("Start file started (cmd PID {0}), waiting for VPX ..." -f $starter.Id)
+        $nextNote = 15
+        while ($null -eq $vpx -and -not $starter.HasExited) {
+            $vpx = Get-VpxProcesses | Where-Object { -not $vpxBefore.ContainsKey($_.Id) } | Select-Object -First 1
+            if ($null -eq $vpx) {
+                Start-Sleep -Milliseconds 500
+                $secs = ((Get-Date) - $batStart).TotalSeconds
+                if ($secs -ge $nextNote) { Log ("Still waiting for VPX from the start file ({0:N0} s)" -f $secs); $nextNote += 15 }
+            }
+        }
+        if ($null -eq $vpx) {
+            Log ("Start file ended after {0:N1} s WITHOUT opening VPX (exit code {1})" -f ((Get-Date) - $batStart).TotalSeconds, $starter.ExitCode)
+        } else {
+            Log ("VPX opened by the start file after {0:N1} s: {1} (PID {2}) {3}" -f ((Get-Date) - $batStart).TotalSeconds, $vpx.ProcessName, $vpx.Id, $(try { $vpx.Path } catch { "" }))
+        }
+    } else {
+        $vpx = Start-Process -FilePath $VpxExe `
+                             -ArgumentList ('{0} "{1}"' -f $VpxArgs, $Table) `
+                             -WorkingDirectory (Split-Path -Parent $VpxExe) `
+                             -PassThru -ErrorAction Stop
+    }
+    if ($null -ne $vpx) { $null = $vpx.Handle }   # otherwise ExitCode is empty after waiting (PowerShell quirk)
 
     # Poll instead of WaitForExit: we also want to notice when VPX falls back to its
     # editor after the table. (Start-Process -Wait would also wait for B2S child processes.)
@@ -316,7 +368,7 @@ try {
     $playerSince = $null      # when the table window appeared (focus guard)
     $focusTakes = 0
     $vpxClicked = $false
-    while (-not $vpx.HasExited) {
+    while ($null -ne $vpx -and -not $vpx.HasExited) {
         $titles = @()
         try { $titles = [LauncherFocus]::WindowTitles($vpx.Id) } catch { }
         $joined = $titles -join " | "
@@ -386,11 +438,21 @@ try {
         }
         Start-Sleep -Milliseconds 500
     }
-    Log "VPX closed (exit code $($vpx.ExitCode))"
+    if ($null -ne $vpx) { Log "VPX closed (exit code $($vpx.ExitCode))" }
     if ($focusTakes) { Log "Focus guard brought VPX back $focusTakes time(s)" }
     if ($scriptErrors) { Log "Script errors during this table: $scriptErrors (see above)" }
 } catch {
     Log "ERROR starting VPX: $($_.Exception.Message)"
+}
+
+# The start file usually still cleans up after VPX (e.g. stops its emulator, restores settings):
+# wait for it (up to 2 minutes, only watched - never ended)
+if ($null -ne $starter -and -not $starter.HasExited) {
+    Log "Waiting for the start file to finish ..."
+    $endWait = Get-Date
+    while (-not $starter.HasExited -and ((Get-Date) - $endWait).TotalSeconds -lt 120) { Start-Sleep -Milliseconds 500 }
+    if ($starter.HasExited) { Log ("Start file finished after {0:N1} s (exit code {1})" -f ((Get-Date) - $endWait).TotalSeconds, $starter.ExitCode) }
+    else { Log "Start file still running after 120 s - launcher is started anyway (the start file is left alone)" }
 }
 
 # --- 2b. End helper programs the table left running ------------------------------

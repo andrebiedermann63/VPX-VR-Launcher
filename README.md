@@ -102,6 +102,10 @@ Checkpoint;Data East;1991;Checkpoint (Data East 1991)\Checkpoint (Data East 1991
 are not allowed – such tables are skipped and noted in `launcher.log`. Everything that belongs to the table
 (`.ini`, `.vbs`, `.directb2s`, preview picture or video) sits next to the `.vpx`, so in its folder if it has one.
 
+**Start file:** if there is a `.bat` with the same name next to the `.vpx` (e.g. `X.bat` for `X.vpx`, as tools like
+Spike2Vpx write them), the launcher starts the `.bat` instead of VPX – it has priority and chooses the VPX program
+itself. The launcher waits for that VPX and comes back as usual when the table is closed.
+
 ### Several VPX versions (variants A–D)
 
 Some tables run only with a certain VPX version (e.g. 10.8 or 10.9) or renderer (GL or BGFX). In the setup

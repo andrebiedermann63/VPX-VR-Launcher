@@ -128,6 +128,7 @@ $Texts = @{
     csv_migrated   = 'tables.csv: VPX column added, all {0} tables set to variant A (copy of the old file: tables.before-vpx.csv).'
     csv_error      = 'tables.csv could not be saved: {0}'
     s1_variants    = 'Found: {0}. But {1} table(s) use variants without a program: {2}'
+    start_file_tip = 'Start file .bat with the same name: it is started instead of VPX and chooses the VPX program itself.'
     vid_only       = "Video: {0}`r`n`r`nIt plays in the launcher.`r`nThis window only shows pictures."
     vid_also       = 'Video: {0}'
     vid_convert    = '{0} found - the launcher plays only .ogv, please convert it.'
@@ -252,6 +253,7 @@ $Texts = @{
     csv_migrated   = 'tables.csv: Spalte VPX ergänzt, alle {0} Tische auf Variante A gesetzt (Kopie der alten Datei: tables.before-vpx.csv).'
     csv_error      = 'tables.csv konnte nicht gespeichert werden: {0}'
     s1_variants    = 'Gefunden: {0}. Aber {1} Tisch(e) nutzen Varianten ohne Programm: {2}'
+    start_file_tip = 'Start-Datei .bat mit gleichem Namen: Sie wird statt VPX gestartet und wählt das VPX-Programm selbst.'
     vid_only       = "Video: {0}`r`n`r`nEs läuft im Launcher.`r`nDieses Fenster zeigt nur Bilder."
     vid_also       = 'Video: {0}'
     vid_convert    = '{0} gefunden - der Launcher spielt nur .ogv, bitte umwandeln.'
@@ -847,6 +849,7 @@ function Update-TableList {
   $lv.BeginUpdate()
   $lv.Items.Clear()
   $count = 0
+  $tf = Expand-LauncherPath $script:Cfg.table_folder
   foreach ($t in $script:Tables) {
     if ($null -ne $f -and -not (Test-FilterMatch $t $f)) { continue }
     $hasPic = $script:ImageIndex.ContainsKey($t.Base)
@@ -862,9 +865,12 @@ function Update-TableList {
     if ($hasPic) { $mark += [string][char]0x2714 }
     if ($hasVid) { $mark += [string][char]0x25B6 }
     [void]$item.SubItems.Add($(if ($has) { $mark -join ' ' } else { '-' }))
-    [void]$item.SubItems.Add($(if ($t.Vpx -ne '') { $t.Vpx } else { '(A)' }))
+    # start file (.bat with the table's name): has priority, chooses VPX itself
+    $bat = ($tf -ne '' -and [System.IO.File]::Exists([System.IO.Path]::Combine($tf, [System.IO.Path]::ChangeExtension($t.Filename, '.bat'))))
+    [void]$item.SubItems.Add($(if ($bat) { '.bat' } elseif ($t.Vpx -ne '') { $t.Vpx } else { '(A)' }))
     if (-not $has) { $item.ForeColor = [System.Drawing.Color]::FromArgb(170, 60, 60) }
     $item.ToolTipText = $t.Filename   # with the sub folder, if there is one
+    if ($bat) { $item.ToolTipText += "`n" + (T 'start_file_tip') }
     $item.Tag = $t
     [void]$lv.Items.Add($item)
     $count++
@@ -985,7 +991,10 @@ function Update-Steps {
       $okVariant[$v] = ($p -ne '' -and [System.IO.File]::Exists($p))
     }
     $bad = @{}
+    $tf = Expand-LauncherPath $c.table_folder
     foreach ($t in $script:Tables) {
+      # a start file (.bat with the table's name) has priority and chooses VPX itself
+      if ($tf -ne '' -and [System.IO.File]::Exists([System.IO.Path]::Combine($tf, [System.IO.Path]::ChangeExtension($t.Filename, '.bat')))) { continue }
       $v = if ($t.Vpx -ne '') { $t.Vpx } else { 'A' }
       if (-not $okVariant[$v]) { if ($bad.ContainsKey($v)) { $bad[$v]++ } else { $bad[$v] = 1 } }
     }

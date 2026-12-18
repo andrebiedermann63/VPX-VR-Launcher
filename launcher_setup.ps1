@@ -123,7 +123,31 @@ $Texts = @{
     only_novariant = 'Only tables without VPX variant'
     vpx_menu       = 'VPX variant {0}'
     vpx_menu_none  = 'no program set'
-    list_hint      = 'Right-click: set VPX variant (Ctrl/Shift for several tables)'
+    list_hint      = 'Double-click: edit  ·  Right-click: VPX variant, delete, ... (Ctrl/Shift for several)'
+    ts_btn         = 'Search tables'
+    ts_tip         = 'Searches the tables folder (and one level of sub folders) for .vpx files: new tables are added and filled in, moved tables get their new path. Saved to tables.csv at once.'
+    ts_busy        = 'Searching the tables folder ...'
+    ts_nofolder    = 'Set the tables folder on the Paths tab first.'
+    ts_dups        = '{0} table name(s) exist more than once. Every table name may exist only once (in the folders and in tables.csv). Nothing was changed:'
+    ts_done        = "Tables folder searched: {0} tables found.`r`n`r`nNew in the list: {1}`r`nMoved (path updated): {2}`r`nIn the list but not found: {3}"
+    ts_moved       = 'Moved:'
+    ts_missing     = 'Tables in the list without a file stay in the list. Remove them with right-click > "Remove from list only".'
+    fill_btn       = 'Fill in'
+    fill_tip       = 'Fills EMPTY titles, manufacturers, years and stars of all tables from the file and folder names, e.g. "Name (Manufacturer 1991) v1.2". Filled fields stay as they are.'
+    fill_done      = '{0} table(s) filled in.'
+    fill_over_ask  = 'Fill in title, manufacturer and year of the {0} selected table(s) again from the file names? What is there now is overwritten.'
+    menu_fill      = 'Fill in again from the file name (overwrite)'
+    menu_open      = 'Open table folder'
+    menu_remove    = 'Remove from list only (files stay)'
+    menu_delete    = 'Delete table (files to the recycle bin) ...'
+    rm_ask         = 'Remove {0} table(s) from tables.csv? The files stay where they are.'
+    del_one        = 'Select exactly one table to delete.'
+    del_shared     = 'The folder "{0}" is also used by {1}. Nothing was deleted.'
+    del_folder     = '(whole folder)'
+    del_nofiles    = '(no files found - only the entry is removed)'
+    del_ask        = 'Delete "{0}"? The entry is removed from tables.csv and these go to the recycle bin:'
+    del_err        = 'Not everything could be moved to the recycle bin. The entry stays in the list:'
+    edit_year_bad  = 'Year must be a number from 1900 to 2100 (or empty). Not saved.'
     csv_saved      = 'tables.csv saved {0}.'
     csv_migrated   = 'tables.csv: VPX column added, all {0} tables set to variant A (copy of the old file: tables.before-vpx.csv).'
     csv_error      = 'tables.csv could not be saved: {0}'
@@ -248,7 +272,31 @@ $Texts = @{
     only_novariant = 'Nur Tische ohne VPX-Variante'
     vpx_menu       = 'VPX-Variante {0}'
     vpx_menu_none  = 'kein Programm eingestellt'
-    list_hint      = 'Rechtsklick: VPX-Variante setzen (Ctrl/Shift für mehrere Tische)'
+    list_hint      = 'Doppelklick: bearbeiten  ·  Rechtsklick: VPX-Variante, löschen, ... (Ctrl/Shift für mehrere)'
+    ts_btn         = 'Tische suchen'
+    ts_tip         = 'Durchsucht den Tische-Ordner (und eine Ebene Unterordner) nach .vpx-Dateien: neue Tische kommen dazu und werden ausgefüllt, verschobene bekommen ihren neuen Pfad. Wird sofort in tables.csv gespeichert.'
+    ts_busy        = 'Tische-Ordner wird durchsucht ...'
+    ts_nofolder    = 'Bitte zuerst im Tab Pfade den Tische-Ordner einstellen.'
+    ts_dups        = '{0} Tischname(n) gibt es mehrfach. Jeder Tischname darf nur einmal vorkommen (in den Ordnern und in tables.csv). Es wurde nichts geändert:'
+    ts_done        = "Tische-Ordner durchsucht: {0} Tische gefunden.`r`n`r`nNeu in der Liste: {1}`r`nVerschoben (Pfad angepasst): {2}`r`nIn der Liste, aber nicht gefunden: {3}"
+    ts_moved       = 'Verschoben:'
+    ts_missing     = 'Tische ohne Datei bleiben in der Liste. Entfernen mit Rechtsklick > «Nur aus Liste entfernen».'
+    fill_btn       = 'Ausfüllen'
+    fill_tip       = 'Füllt LEERE Titel, Hersteller, Jahre und Sterne aller Tische aus den Datei- und Ordnernamen, z. B. «Name (Hersteller 1991) v1.2». Ausgefüllte Felder bleiben, wie sie sind.'
+    fill_done      = '{0} Tisch(e) ausgefüllt.'
+    fill_over_ask  = 'Titel, Hersteller und Jahr der {0} markierten Tisch(e) neu aus den Dateinamen ausfüllen? Was jetzt dort steht, wird überschrieben.'
+    menu_fill      = 'Neu aus Dateinamen ausfüllen (überschreiben)'
+    menu_open      = 'Tischordner öffnen'
+    menu_remove    = 'Nur aus Liste entfernen (Dateien bleiben)'
+    menu_delete    = 'Tisch löschen (Dateien in den Papierkorb) ...'
+    rm_ask         = '{0} Tisch(e) aus tables.csv entfernen? Die Dateien bleiben, wo sie sind.'
+    del_one        = 'Bitte genau einen Tisch zum Löschen markieren.'
+    del_shared     = 'Den Ordner «{0}» nutzt auch {1}. Es wurde nichts gelöscht.'
+    del_folder     = '(ganzer Ordner)'
+    del_nofiles    = '(keine Dateien gefunden - nur der Eintrag wird entfernt)'
+    del_ask        = '«{0}» löschen? Der Eintrag wird aus tables.csv entfernt, und das hier kommt in den Papierkorb:'
+    del_err        = 'Nicht alles konnte in den Papierkorb verschoben werden. Der Eintrag bleibt in der Liste:'
+    edit_year_bad  = 'Das Jahr muss eine Zahl von 1900 bis 2100 sein (oder leer). Nicht gespeichert.'
     csv_saved      = 'tables.csv gespeichert {0}.'
     csv_migrated   = 'tables.csv: Spalte VPX ergänzt, alle {0} Tische auf Variante A gesetzt (Kopie der alten Datei: tables.before-vpx.csv).'
     csv_error      = 'tables.csv konnte nicht gespeichert werden: {0}'
@@ -576,6 +624,7 @@ function Import-Tables {
   $list = New-Object System.Collections.ArrayList
   $script:CsvRows = @()
   $script:CsvMigrated = 0
+  $script:CsvHeader = @()
   $script:InvalidTables = @()
   if (Test-Path -LiteralPath $CsvPath) {
     $script:CsvRows = @(Read-TablesCsv)
@@ -892,11 +941,377 @@ function Set-SelectedVariant([string]$v) {
     $t.Row | Add-Member -NotePropertyName VPX -NotePropertyValue $v -Force
     $it.SubItems[5].Text = $v
   }
+  Backup-TablesCsv
   if (Save-TablesCsv) {
     $script:Status.ForeColor = [System.Drawing.Color]::FromArgb(40, 130, 60)
     $script:Status.Text = (T 'csv_saved') -f (Get-Date -Format 'HH:mm:ss')
   }
   if ($script:ChkNoVariant.Checked) { Update-TableList }
+  Update-Steps
+}
+
+# ---------------------------------------------------------------------------
+# Table list editor (experiment, version 28): search tables, fill in, edit, delete
+# Everything is written to tables.csv immediately (Save-TablesCsv keeps encoding, order and
+# all columns). Before the first change of a session a copy goes to tables_backup\.
+# ---------------------------------------------------------------------------
+
+# Manufacturers known for "Fill in": built in + manufacturers already in tables.csv +
+# an optional brands.txt next to the setup (one name per line)
+$BuiltInBrands = @('Alvin G', 'American Pinball', 'Apple Time', 'Atari', 'Automaticos', 'Bally', 'Bell Games',
+  'Bill Port', 'Brunswick', 'Capcom', 'Chicago Coin', 'Cirsa', 'Culik Pinball', 'Data East', 'Eletromatic',
+  'Game Plan', 'Geiger', 'Gottlieb', 'Grand Products', 'Hankin', 'IDSA', 'Inder', 'International Concepts',
+  'J. Esteban', 'Jersey Jack', 'Jolotronics', 'Jocmatic S.A.', 'Juegos Populares', 'LTD do Brasil', 'MAC',
+  'Maresa', 'Midway', 'Original', 'Petaco', 'Playbar', 'Peyper', 'Playmatic', 'Premier', 'Recel',
+  'Recreativos Franco', 'Rowamet', 'Sega', 'Segasa', 'Sonic', 'Spinball', 'Spooky', 'Spooky Pinball',
+  'Sportmatic', 'Staal', 'Stern', 'Taito do Brasil', 'Tecnoplay', 'Video Dens', 'Williams', 'Zaccaria')
+
+function Get-BrandRegex {
+  $set = @{}
+  foreach ($b in $BuiltInBrands) { $set[$b.ToLower()] = $b }
+  foreach ($r in $script:CsvRows) { $m = ([string]$r.Manufacturer).Trim(); if ($m -ne '' -and $m.Length -ge 3) { if (-not $set.ContainsKey($m.ToLower())) { $set[$m.ToLower()] = $m } } }
+  $extra = Join-Path $Root 'brands.txt'
+  if (Test-Path -LiteralPath $extra) {
+    foreach ($l in [System.IO.File]::ReadAllLines($extra)) { $m = $l.Trim(); if ($m -ne '' -and -not $m.StartsWith(';')) { $set[$m.ToLower()] = $m } }
+  }
+  $script:BrandNames = $set
+  # longest names first ("Spooky Pinball" before "Spooky"), whole words only ("MAC" not in "Machine")
+  $alt = ($set.Values | Sort-Object { -$_.Length } | ForEach-Object { [regex]::Escape($_) }) -join '|'
+  return New-Object System.Text.RegularExpressions.Regex("(?<![A-Za-z])($alt)(?![A-Za-z])", 'IgnoreCase')
+}
+
+# Title / manufacturer / year from "Name (Manufacturer Year) ..." - file name first, then folder.
+# Same idea as ExtractBrandAndYear in the maintenance workbook: years 19xx/20xx, the current year
+# is ignored when an older one is there too (it is usually the date of the mod).
+function Get-GuessedInfo([string]$filename, $brandRx) {
+  $tp = Get-TablePath $filename
+  $base = [System.IO.Path]::GetFileNameWithoutExtension($tp.File)
+  # folder first: with the VPX 10.9 layout it is usually the clean "Name (Manufacturer Year)"
+  $sources = @(); if ($tp.Folder -ne '') { $sources += $tp.Folder }; $sources += $base
+  $title = ''
+  foreach ($s in $sources) {
+    $i = $s.IndexOf('(')
+    if ($i -gt 0) { $title = $s.Substring(0, $i); break }
+  }
+  if ($title -eq '') { $title = $base -replace '_', ' ' }
+  $title = $title.Trim() -replace '^\d+_', ''                         # "659010112_VRRoom..."
+  $title = $title -replace '(?i)^vr\s*_?room\s*', ''                  # "VR ROOM Name", "VRRoomName"
+  $title = ($title.Trim(' ', '-', '_') -replace '(?i)\s+vr$', '').Trim(' ', '-', '_', ',')
+  if ($title -notmatch '\s' -and $title.Length -gt 6) { $title = $title -creplace '([a-z])([A-Z])', '$1 $2' }   # "AbraCaDabra"
+  $mfg = ''
+  foreach ($s in $sources) {
+    # inside the brackets first: "(Spooky Pinball 2014)" - then the whole name
+    foreach ($part in @([regex]::Matches($s, '\(([^()]*)\)') | ForEach-Object { $_.Groups[1].Value }) + @($s)) {
+      $m = $brandRx.Match($part)
+      if ($m.Success) { $mfg = $script:BrandNames[$m.Groups[1].Value.ToLower()]; break }
+    }
+    if ($mfg -ne '') { break }
+  }
+  $year = ''
+  $now = (Get-Date).Year
+  $getYears = {
+    param($text)
+    $ys = @([regex]::Matches($text, '(?<!\d)(19\d\d|20\d\d)(?!\d)') | ForEach-Object { [int]$_.Value } | Where-Object { $_ -le $now } | Select-Object -Unique)
+    if ($ys.Count -gt 1) { $ys = @($ys | Where-Object { $_ -ne $now }) }
+    return ,$ys
+  }
+  foreach ($s in $sources) {   # a year inside the brackets wins ("2001 (Gottlieb 1971)" -> 1971)
+    foreach ($m in [regex]::Matches($s, '\(([^()]*)\)')) { $ys = & $getYears $m.Groups[1].Value; if ($ys.Count) { $year = [string]$ys[0]; break } }
+    if ($year -ne '') { break }
+  }
+  if ($year -eq '') { foreach ($s in $sources) { $ys = & $getYears $s; if ($ys.Count) { $year = [string]$ys[0]; break } } }
+  return [pscustomobject]@{ Title = $title; Manufacturer = $mfg; Year = $year }
+}
+
+# Fill the row's empty fields (or all three with -Overwrite). Returns $true if something changed.
+function Set-RowGuess($row, $brandRx, [switch]$Overwrite) {
+  $g = Get-GuessedInfo ([string]$row.Filename) $brandRx
+  $changed = $false
+  foreach ($p in 'Title', 'Manufacturer', 'Year') {
+    $cur = ([string]$row.$p).Trim()
+    if (($Overwrite -or $cur -eq '') -and $g.$p -ne '' -and $g.$p -ne $cur) {
+      $row | Add-Member -NotePropertyName $p -NotePropertyValue $g.$p -Force; $changed = $true
+    }
+  }
+  if (([string]$row.Stars).Trim() -eq '') { $row | Add-Member -NotePropertyName Stars -NotePropertyValue '0' -Force; $changed = $true }
+  return $changed
+}
+
+# Copy of tables.csv before the first change of this setup session
+function Backup-TablesCsv {
+  if ($script:CsvBackupDone -or -not (Test-Path -LiteralPath $CsvPath)) { return }
+  try {
+    $dir = Join-Path $Root 'tables_backup'
+    if (-not (Test-Path -LiteralPath $dir)) { [void](New-Item -ItemType Directory -Path $dir) }
+    Copy-Item -LiteralPath $CsvPath -Destination (Join-Path $dir ('tables_setup_' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.csv'))
+    $script:CsvBackupDone = $true
+  } catch { }
+}
+
+function Show-CsvSaved([string]$extra = '') {
+  $script:Status.ForeColor = [System.Drawing.Color]::FromArgb(40, 130, 60)
+  $script:Status.Text = ((T 'csv_saved') -f (Get-Date -Format 'HH:mm:ss')) + $(if ($extra) { '  ' + $extra } else { '' })
+}
+
+# After rows were added or removed: read everything again and redraw (selection kept by file name)
+function Update-AfterCsvChange([string]$selectFile = '') {
+  Import-Tables
+  Update-ImageIndex
+  foreach ($row in $script:Grid.Rows) { Update-RowCount $row }
+  Update-TableList
+  Update-Steps
+  if ($selectFile -ne '') {
+    foreach ($it in $script:ListTables.Items) {
+      if ($it.Tag.Filename -ieq $selectFile) {
+        $script:ListTables.SelectedItems.Clear(); $it.Selected = $true; $it.EnsureVisible(); break
+      }
+    }
+  }
+}
+
+function New-CsvRow([string]$filename) {
+  $o = [ordered]@{}
+  foreach ($h in $script:CsvHeader) { $o[$h] = '' }
+  foreach ($h in 'Title', 'Manufacturer', 'Year', 'Filename', 'Stars', 'VPX') { if (-not $o.Contains($h)) { $o[$h] = '' } }
+  $o['Filename'] = $filename
+  return [pscustomobject]$o
+}
+
+# "Search tables" (like UpdateVPXTableList in the maintenance workbook):
+#   *.vpx in the tables folder and one sub folder level (VPX 10.9 layout, hidden folders skipped)
+#   new table          -> new row, filled in from the file / folder name
+#   table moved        -> Filename of its row is updated (stars, variant, title stay)
+#   same name twice    -> nothing is changed, the duplicates are listed
+#   row without file   -> only reported (use "Remove from list" to drop it)
+function Invoke-TableSearch {
+  $tf = Expand-LauncherPath $script:Cfg.table_folder
+  if ($tf -eq '' -or -not [System.IO.Directory]::Exists($tf)) {
+    [void][System.Windows.Forms.MessageBox]::Show((T 'ts_nofolder'), (T 'title'), 'OK', 'Warning'); return
+  }
+  $script:Status.ForeColor = $GrayText; $script:Status.Text = T 'ts_busy'; [System.Windows.Forms.Application]::DoEvents()
+  $disk = @{}; $dups = New-Object System.Collections.ArrayList
+  $add = {
+    param($base, $rel)
+    $k = $base.ToLower()
+    if ($disk.ContainsKey($k)) { [void]$dups.Add($disk[$k] + '  /  ' + $rel) } else { $disk[$k] = $rel }
+  }
+  foreach ($f in [System.IO.Directory]::GetFiles($tf, '*.vpx')) {
+    $n = [System.IO.Path]::GetFileName($f); & $add ([System.IO.Path]::GetFileNameWithoutExtension($n)) $n
+  }
+  foreach ($d in [System.IO.Directory]::GetDirectories($tf)) {
+    $di = New-Object System.IO.DirectoryInfo($d)
+    if (($di.Attributes -band [System.IO.FileAttributes]::Hidden) -ne 0) { continue }
+    foreach ($f in [System.IO.Directory]::GetFiles($d, '*.vpx')) {
+      $n = [System.IO.Path]::GetFileName($f); & $add ([System.IO.Path]::GetFileNameWithoutExtension($n)) ($di.Name + '\' + $n)
+    }
+  }
+  $inCsv = @{}
+  foreach ($r in $script:CsvRows) {
+    $raw = ([string]$r.Filename).Trim(); if ($raw -eq '') { continue }
+    $k = [System.IO.Path]::GetFileNameWithoutExtension((Get-TablePath $raw).File).ToLower()
+    if ($inCsv.ContainsKey($k)) { [void]$dups.Add('tables.csv: ' + ([string]$inCsv[$k].Filename) + '  /  ' + $raw) } else { $inCsv[$k] = $r }
+  }
+  if ($dups.Count -gt 0) {
+    $script:Status.Text = ''
+    $txt = ((T 'ts_dups') -f $dups.Count) + "`r`n`r`n" + (($dups | Select-Object -First 20) -join "`r`n")
+    [void][System.Windows.Forms.MessageBox]::Show($txt, (T 'title'), 'OK', 'Warning'); return
+  }
+  if ($script:CsvHeader.Count -eq 0) {   # no tables.csv yet: start one (UTF-8 with BOM, like Excel)
+    $script:CsvHeader = @('Title', 'Manufacturer', 'Year', 'Filename', 'Stars', 'VPX')
+    $script:CsvEncoding = 'UTF-8 (BOM)'
+  }
+  $rx = Get-BrandRegex
+  $rows = New-Object System.Collections.ArrayList; foreach ($r in $script:CsvRows) { [void]$rows.Add($r) }
+  $nNew = 0; $nMoved = 0; $moved = @(); $firstNew = ''
+  foreach ($k in ($disk.Keys | Sort-Object)) {
+    $rel = $disk[$k]
+    if ($inCsv.ContainsKey($k)) {
+      $r = $inCsv[$k]
+      if ((Get-TablePath ([string]$r.Filename)).Rel -ine $rel) {
+        if ($moved.Count -lt 15) { $moved += ([string]$r.Filename) + '  ->  ' + $rel }
+        $r | Add-Member -NotePropertyName Filename -NotePropertyValue $rel -Force
+        $nMoved++
+      }
+    } else {
+      $r = New-CsvRow $rel
+      [void](Set-RowGuess $r $rx)
+      [void]$rows.Add($r); $nNew++
+      if ($firstNew -eq '') { $firstNew = $rel }
+    }
+  }
+  $missing = 0
+  foreach ($k in $inCsv.Keys) { if (-not $disk.ContainsKey($k)) { $missing++ } }
+  if ($nNew -gt 0 -or $nMoved -gt 0) {
+    Backup-TablesCsv
+    $script:CsvRows = @($rows)
+    if (-not (Save-TablesCsv)) { return }
+  }
+  Update-AfterCsvChange $firstNew
+  Show-CsvSaved
+  $txt = (T 'ts_done') -f $disk.Count, $nNew, $nMoved, $missing
+  if ($moved.Count) { $txt += "`r`n`r`n" + (T 'ts_moved') + "`r`n" + ($moved -join "`r`n") }
+  if ($missing) { $txt += "`r`n`r`n" + (T 'ts_missing') }
+  [void][System.Windows.Forms.MessageBox]::Show($txt, (T 'title'), 'OK', 'Information')
+}
+
+# "Fill in": empty Title / Manufacturer / Year / Stars of all tables (or overwrite for the selected ones)
+function Invoke-FillIn([switch]$SelectedOverwrite) {
+  $rx = Get-BrandRegex
+  $n = 0
+  if ($SelectedOverwrite) {
+    $targets = @($script:ListTables.SelectedItems | ForEach-Object { $_.Tag.Row })
+    if ($targets.Count -eq 0) { return }
+    $ask = [System.Windows.Forms.MessageBox]::Show(((T 'fill_over_ask') -f $targets.Count), (T 'title'), 'YesNo', 'Question', 'Button2')
+    if ($ask -ne 'Yes') { return }
+  } else { $targets = $script:CsvRows }
+  Backup-TablesCsv
+  foreach ($r in $targets) {
+    if (([string]$r.Filename).Trim() -eq '' -or -not (Get-TablePath ([string]$r.Filename)).Ok) { continue }
+    if (Set-RowGuess $r $rx -Overwrite:$SelectedOverwrite) { $n++ }
+  }
+  $sel = if ($script:ListTables.SelectedItems.Count) { $script:ListTables.SelectedItems[0].Tag.Filename } else { '' }
+  if ($n -gt 0) { if (-not (Save-TablesCsv)) { return } }
+  Update-AfterCsvChange $sel
+  Show-CsvSaved ((T 'fill_done') -f $n)
+}
+
+# Remove the selected rows from tables.csv (files stay)
+function Remove-SelectedRows {
+  $items = @($script:ListTables.SelectedItems); if ($items.Count -eq 0) { return }
+  $ask = [System.Windows.Forms.MessageBox]::Show(((T 'rm_ask') -f $items.Count), (T 'title'), 'YesNo', 'Question', 'Button2')
+  if ($ask -ne 'Yes') { return }
+  $drop = @($items | ForEach-Object { $_.Tag.Row })
+  Backup-TablesCsv
+  $script:CsvRows = @($script:CsvRows | Where-Object { $r = $_; -not ($drop | Where-Object { [object]::ReferenceEquals($_, $r) }) })
+  if (Save-TablesCsv) { Update-AfterCsvChange; Show-CsvSaved }
+}
+
+# Delete table (like DeleteTableEntryAndFiles): row + files into the recycle bin, after a question
+#   own folder (VPX 10.9 layout) -> the whole folder (refused if another row uses it)
+#   all tables in one folder      -> every file "<name>.*" next to the .vpx (.ini, .vbs, .directb2s,
+#                                    .bat, picture, ... - not the files of a longer table name like "<name>.v2.vpx")
+#   + the preview picture / video of the table found elsewhere (pictures folder, previews)
+function Remove-SelectedTable {
+  $items = @($script:ListTables.SelectedItems)
+  if ($items.Count -ne 1) { [void][System.Windows.Forms.MessageBox]::Show((T 'del_one'), (T 'title')); return }
+  $t = $items[0].Tag
+  $tf = Expand-LauncherPath $script:Cfg.table_folder
+  if ($tf -eq '' -or -not [System.IO.Directory]::Exists($tf)) { [void][System.Windows.Forms.MessageBox]::Show((T 'ts_nofolder'), (T 'title')); return }
+  $dirs = @(); $files = @()
+  if ($t.Folder -ne '') {
+    foreach ($o in $script:Tables) {
+      if (-not [object]::ReferenceEquals($o, $t) -and $o.Folder -ieq $t.Folder) {
+        [void][System.Windows.Forms.MessageBox]::Show(((T 'del_shared') -f $t.Folder, $o.Filename), (T 'title'), 'OK', 'Warning'); return
+      }
+    }
+    $d = [System.IO.Path]::Combine($tf, $t.Folder)
+    if ([System.IO.Directory]::Exists($d)) { $dirs += $d }
+  } else {
+    $pre = $t.Base + '.'
+    $longer = @($script:Tables | Where-Object { $_.Folder -eq '' -and $_.Base.Length -gt $t.Base.Length -and $_.Base.StartsWith($pre, 'OrdinalIgnoreCase') } | ForEach-Object { $_.Base + '.' })
+    foreach ($f in [System.IO.Directory]::GetFiles($tf)) {
+      $n = [System.IO.Path]::GetFileName($f)
+      if (-not $n.StartsWith($pre, 'OrdinalIgnoreCase')) { continue }
+      $other = $false; foreach ($l in $longer) { if ($n.StartsWith($l, 'OrdinalIgnoreCase')) { $other = $true } }
+      if (-not $other) { $files += $f }
+    }
+  }
+  foreach ($ix in $script:ImageIndex, $script:VideoIndex) {
+    if ($ix.ContainsKey($t.Base)) {
+      $p = $ix[$t.Base]
+      $inside = $false; foreach ($d in $dirs) { if ($p.StartsWith($d + '\', 'OrdinalIgnoreCase')) { $inside = $true } }
+      if (-not $inside -and -not ($files -contains $p)) { $files += $p }
+    }
+  }
+  $list = @($dirs | ForEach-Object { $_ + '\  ' + (T 'del_folder') }) + @($files)
+  if ($list.Count -eq 0) { $list = @(T 'del_nofiles') }
+  $ask = [System.Windows.Forms.MessageBox]::Show(((T 'del_ask') -f $t.Base) + "`r`n`r`n" + (($list | Select-Object -First 25) -join "`r`n"), (T 'title'), 'YesNo', 'Warning', 'Button2')
+  if ($ask -ne 'Yes') { return }
+  Add-Type -AssemblyName Microsoft.VisualBasic
+  $err = @()
+  foreach ($d in $dirs) {
+    try { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($d, 'OnlyErrorDialogs', 'SendToRecycleBin') } catch { $err += $d + ': ' + $_.Exception.Message }
+  }
+  foreach ($f in $files) {
+    try { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($f, 'OnlyErrorDialogs', 'SendToRecycleBin') } catch { $err += $f + ': ' + $_.Exception.Message }
+  }
+  if ($err.Count) { [void][System.Windows.Forms.MessageBox]::Show(((T 'del_err') + "`r`n`r`n" + ($err -join "`r`n")), (T 'title'), 'OK', 'Error'); return }   # row stays
+  Backup-TablesCsv
+  $script:CsvRows = @($script:CsvRows | Where-Object { -not [object]::ReferenceEquals($_, $t.Row) })
+  if (Save-TablesCsv) { Update-AfterCsvChange; Show-CsvSaved }
+}
+
+function Open-SelectedTableFolder {
+  $items = @($script:ListTables.SelectedItems); if ($items.Count -eq 0) { return }
+  $tf = Expand-LauncherPath $script:Cfg.table_folder
+  $p = [System.IO.Path]::Combine($tf, $items[0].Tag.Filename)
+  if ([System.IO.File]::Exists($p)) { Start-Process explorer.exe ('/select,"' + $p + '"') }
+  elseif ([System.IO.Directory]::Exists([System.IO.Path]::GetDirectoryName($p))) { Start-Process explorer.exe ('"' + [System.IO.Path]::GetDirectoryName($p) + '"') }
+}
+
+# Edit a cell of the table list in place: double-click (or F2 for the title).
+# Title, manufacturer, year: text box; stars 0-5 and VPX variant: drop-down. Enter or leaving the
+# field saves, Esc cancels. Columns: 0 title, 1 manufacturer, 2 year, 3 stars, 4 preview, 5 VPX
+function Start-CellEdit($item, [int]$col) {
+  if ($null -eq $item -or $col -eq 4) { return }
+  End-CellEdit $true
+  $lv = $script:ListTables
+  $t = $item.Tag
+  $b = $item.SubItems[$col].Bounds
+  if ($col -eq 0) { $b = New-Object System.Drawing.Rectangle($b.X, $b.Y, $lv.Columns[0].Width, $b.Height) }
+  if ($col -eq 3 -or $col -eq 5) {
+    $c = New-Object System.Windows.Forms.ComboBox
+    $c.DropDownStyle = 'DropDownList'
+    if ($col -eq 3) { foreach ($s in 0..5) { [void]$c.Items.Add([string]$s) }; $c.SelectedItem = [string]$t.Stars }
+    else { foreach ($v in '', 'A', 'B', 'C', 'D') { [void]$c.Items.Add($v) }; $c.SelectedItem = $t.Vpx }
+    $c.Add_SelectionChangeCommitted({ End-CellEdit $true })
+  } else {
+    $c = New-Object System.Windows.Forms.TextBox
+    $c.Text = switch ($col) { 0 { $t.Title } 1 { $t.Manufacturer } 2 { if ($t.Year -gt 0) { [string]$t.Year } else { '' } } }
+  }
+  $c.Font = $lv.Font
+  $c.Bounds = $b
+  $c.Tag = @{ Item = $item; Col = $col }
+  $c.Add_KeyDown({
+    if ($_.KeyCode -eq 'Enter') { $_.SuppressKeyPress = $true; End-CellEdit $true }
+    elseif ($_.KeyCode -eq 'Escape') { $_.SuppressKeyPress = $true; End-CellEdit $false }
+  })
+  $c.Add_Leave({ End-CellEdit $true })
+  $script:CellEditor = $c
+  $lv.Controls.Add($c)
+  $c.Focus()
+  if ($c -is [System.Windows.Forms.TextBox]) { $c.SelectAll() } else { $c.DroppedDown = $true }
+}
+
+function End-CellEdit([bool]$save) {
+  $c = $script:CellEditor
+  if ($null -eq $c) { return }
+  $script:CellEditor = $null
+  $item = $c.Tag.Item; $col = $c.Tag.Col; $t = $item.Tag
+  $val = if ($c -is [System.Windows.Forms.ComboBox]) { [string]$c.SelectedItem } else { $c.Text.Trim() }
+  $script:ListTables.Controls.Remove($c)
+  $c.Dispose()
+  $script:ListTables.Focus()
+  if (-not $save) { return }
+  $prop = @('Title', 'Manufacturer', 'Year', 'Stars', '', 'VPX')[$col]
+  if ($col -eq 2 -and $val -ne '') {
+    $y = 0
+    if (-not [int]::TryParse($val, [ref]$y) -or $y -lt 1900 -or $y -gt 2100) {
+      $script:Status.ForeColor = [System.Drawing.Color]::FromArgb(190, 50, 50); $script:Status.Text = T 'edit_year_bad'; return
+    }
+  }
+  if (([string]$t.Row.$prop).Trim() -eq $val) { return }
+  Backup-TablesCsv
+  $t.Row | Add-Member -NotePropertyName $prop -NotePropertyValue $val -Force
+  switch ($col) {
+    0 { $t.Title = $val; $item.Text = $val }
+    1 { $t.Manufacturer = $val; $item.SubItems[1].Text = $val }
+    2 { $t.Year = ConvertTo-IntOr $val 0; $item.SubItems[2].Text = $(if ($t.Year -gt 0) { [string]$t.Year } else { '-' }) }
+    3 { $t.Stars = ConvertTo-IntOr $val 0; $item.SubItems[3].Text = ([string][char]0x2605) * $t.Stars }
+    5 { $t.Vpx = $val; if ($item.SubItems[5].Text -ne '.bat') { $item.SubItems[5].Text = $(if ($val -ne '') { $val } else { '(A)' }) } }
+  }
+  if (Save-TablesCsv) { Show-CsvSaved }
+  foreach ($row in $script:Grid.Rows) { Update-RowCount $row }
   Update-Steps
 }
 
@@ -1596,7 +2011,14 @@ try {
     $bDown.Add_Click({ Move-GridRow 1 })
 
     # ---------------- Right panel ----------------
-    $script:LblList = New-Label $form '' 674 14 420 22 $FontBold
+    $script:LblList = New-Label $form '' 674 14 216 22 $FontBold
+    # table list editor (experiment): search the tables folder, fill in from the file names
+    $bSearch = New-Button $form (T 'ts_btn') 894 8 98 26
+    $bSearch.Add_Click({ End-CellEdit $true; Invoke-TableSearch })
+    $bFill = New-Button $form (T 'fill_btn') 996 8 98 26
+    $bFill.Add_Click({ End-CellEdit $true; Invoke-FillIn })
+    $tip = New-Object System.Windows.Forms.ToolTip
+    $tip.SetToolTip($bSearch, (T 'ts_tip')); $tip.SetToolTip($bFill, (T 'fill_tip'))
     $script:ChkMissing = New-Object System.Windows.Forms.CheckBox
     $script:ChkMissing.Text = T 'only_missing'; $script:ChkMissing.AutoSize = $true
     $script:ChkMissing.Location = New-Object System.Drawing.Point(674, 38)
@@ -1620,7 +2042,14 @@ try {
     [void]$lv.Columns.Add((T 'lv_pic'), 64)
     [void]$lv.Columns.Add((T 'lv_vpx'), 34)
     $form.Controls.Add($lv)
-    $lv.Add_Resize({ Fit-TableColumns })
+    $lv.Add_Resize({ End-CellEdit $true; Fit-TableColumns })
+    $lv.Add_MouseDoubleClick({
+      $h = $script:ListTables.HitTest($_.Location)
+      if ($null -ne $h.Item -and $null -ne $h.SubItem) { Start-CellEdit $h.Item ($h.Item.SubItems.IndexOf($h.SubItem)) }
+    })
+    $lv.Add_KeyDown({
+      if ($_.KeyCode -eq 'F2' -and $script:ListTables.SelectedItems.Count -gt 0) { Start-CellEdit $script:ListTables.SelectedItems[0] 0 }
+    })
     [void](New-Label $form (T 'list_hint') 674 732 420 18 $null $GrayText)
 
     # right-click menu: VPX variant A-D (with the names from the Paths tab)
@@ -1631,8 +2060,23 @@ try {
       $mi.Add_Click({ Set-SelectedVariant $this.Tag })
       [void]$script:VariantMenu.Items.Add($mi)
     }
+    [void]$script:VariantMenu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
+    $miFill = New-Object System.Windows.Forms.ToolStripMenuItem((T 'menu_fill'))
+    $miFill.Add_Click({ Invoke-FillIn -SelectedOverwrite })
+    [void]$script:VariantMenu.Items.Add($miFill)
+    $miOpen = New-Object System.Windows.Forms.ToolStripMenuItem((T 'menu_open'))
+    $miOpen.Add_Click({ Open-SelectedTableFolder })
+    [void]$script:VariantMenu.Items.Add($miOpen)
+    [void]$script:VariantMenu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
+    $miRemove = New-Object System.Windows.Forms.ToolStripMenuItem((T 'menu_remove'))
+    $miRemove.Add_Click({ Remove-SelectedRows })
+    [void]$script:VariantMenu.Items.Add($miRemove)
+    $miDelete = New-Object System.Windows.Forms.ToolStripMenuItem((T 'menu_delete'))
+    $miDelete.Add_Click({ Remove-SelectedTable })
+    [void]$script:VariantMenu.Items.Add($miDelete)
     $script:VariantMenu.Add_Opening({
       foreach ($mi in $script:VariantMenu.Items) {
+        if (@('A', 'B', 'C', 'D') -notcontains [string]$mi.Tag) { continue }
         $v = [string]$mi.Tag
         $name = $script:Cfg['vpx_label_' + $v.ToLower()]
         $exe = $script:Cfg['vpx_exe_' + $v.ToLower()]

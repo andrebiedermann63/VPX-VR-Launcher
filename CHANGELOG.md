@@ -1,5 +1,17 @@
 # Changelog
 
+## Version 28 (experiment, branch experiment-tischliste)
+
+- **Table list editor in the setup** – for users without the maintenance workbook:
+  - **Search tables:** finds every `.vpx` in the tables folder and one level of sub folders. New tables are added
+    and filled in, moved tables get their new path (stars and variant stay). Duplicate table names: nothing is changed, they are listed.
+  - **Fill in:** empty title, manufacturer, year and stars from the file and folder names ("Name (Manufacturer Year) ...").
+    Right-click "Fill in again" overwrites it for the selected tables.
+  - **Edit in place:** double-click a title, manufacturer, year, stars or VPX cell (F2 for the title). Enter saves, Esc cancels.
+  - **Right-click:** open table folder, remove from list only, delete table (files to the recycle bin, after a question).
+  - Every change is saved to `tables.csv` at once; before the first change of a session a copy goes to `tables_backup`.
+  - If there is no `tables.csv` yet, "Search tables" creates it.
+
 ## Version 27
 
 - **Start file (.bat) has priority:** if a table has a `.bat` with the same name next to its `.vpx`

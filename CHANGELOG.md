@@ -1,5 +1,10 @@
 # Changelog
 
+## Version 32 (experiment, branch experiment-tischliste)
+
+- The table list has its own tab **Tables** and uses the full window width (title column much wider).
+  The filter of the list is chosen there in a drop-down; clicking a row on the Filters tab preselects it.
+
 ## Version 31 (experiment, branch experiment-tischliste)
 
 - **Find similar tables ...:** a window lists pairs of tables with a similar title (possible duplicates), with a slider

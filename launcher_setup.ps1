@@ -27,6 +27,9 @@ $Texts = @{
     tab_paths      = 'Paths'
     tab_display    = 'Display'
     tab_filters    = 'Filters'
+    tab_tables     = 'Tables'
+    list_filter_lbl = 'Filter:'
+    list_filter_all = '(all tables)'
     intro          = "This tool edits the settings of the VPX VR Launcher (launcher_settings.ini). Changes are saved immediately; the launcher reads them on its next start. Follow the steps below."
     s1_title       = '1. Set the VPX program'
     s1_ok          = 'Found: {0}'
@@ -90,7 +93,7 @@ $Texts = @{
     d_psize_items  = 'Normal (100%)|Large (150%)'
     d_psize_hint   = 'The edge next to the table list stays in place, the preview grows outwards.'
     d_scale_items  = 'Normal (100%)|Large (150%)|Double (200%)'
-    f_hint         = "One row per filter, in the order shown in the launcher. Tick the stars a table must have - no tick means all stars. Click the Manufacturer cell to choose one or more manufacturers (or all except some). Click a row to see its tables on the right."
+    f_hint         = "One row per filter, in the order shown in the launcher. Tick the stars a table must have - no tick means all stars. Click the Manufacturer cell to choose one or more manufacturers (or all except some). Click a row: the Tables tab then shows its tables."
     mfg_title      = 'Manufacturers for this filter'
     mfg_hint       = 'Tick one or more manufacturers. Nothing ticked = all manufacturers.'
     mfg_only       = 'Only the ticked manufacturers'
@@ -196,6 +199,9 @@ $Texts = @{
     tab_paths      = 'Pfade'
     tab_display    = 'Anzeige'
     tab_filters    = 'Filter'
+    tab_tables     = 'Tische'
+    list_filter_lbl = 'Filter:'
+    list_filter_all = '(alle Tische)'
     intro          = "Dieses Tool bearbeitet die Einstellungen des VPX VR Launchers (launcher_settings.ini). Änderungen werden sofort gespeichert; der Launcher liest sie beim nächsten Start. Folge den Schritten unten."
     s1_title       = '1. VPX-Programm festlegen'
     s1_ok          = 'Gefunden: {0}'
@@ -259,7 +265,7 @@ $Texts = @{
     d_psize_items  = 'Normal (100%)|Gross (150%)'
     d_psize_hint   = 'Der Rand neben der Tischliste bleibt, die Vorschau wird nach aussen grösser.'
     d_scale_items  = 'Normal (100%)|Gross (150%)|Doppelt (200%)'
-    f_hint         = "Eine Zeile pro Filter, in der Reihenfolge wie im Launcher. Sterne ankreuzen, die ein Tisch haben muss - kein Kreuz heisst alle Sterne. Herstellerzelle anklicken, um einen oder mehrere Hersteller zu wählen (oder alle ausser einigen). Zeile anklicken, um rechts die passenden Tische zu sehen."
+    f_hint         = "Eine Zeile pro Filter, in der Reihenfolge wie im Launcher. Sterne ankreuzen, die ein Tisch haben muss - kein Kreuz heisst alle Sterne. Herstellerzelle anklicken, um einen oder mehrere Hersteller zu wählen (oder alle ausser einigen). Zeile anklicken: Der Tab Tische zeigt dann die passenden Tische."
     mfg_title      = 'Hersteller für diesen Filter'
     mfg_hint       = 'Einen oder mehrere Hersteller ankreuzen. Nichts angekreuzt = alle Hersteller.'
     mfg_only       = 'Nur die angekreuzten Hersteller'
@@ -924,11 +930,28 @@ function Move-GridRow([int]$dir) {
 # ---------------------------------------------------------------------------
 # Right panel: table list and picture
 # ---------------------------------------------------------------------------
+# Filter of the table list: chosen in the drop-down on the Tables tab (first entry = all tables).
+# Clicking a row on the Filters tab preselects that filter for the Tables tab.
 function Get-ActiveFilter {
-  if ($script:Tabs.SelectedTab -ne $script:TabFilters) { return $null }
-  $cell = $script:Grid.CurrentCell
-  if ($null -eq $cell) { return $null }
-  return (Get-RowFilter $script:Grid.Rows[$cell.RowIndex])
+  $c = $script:CmbListFilter
+  if ($null -eq $c -or $c.SelectedIndex -le 0) { return $null }
+  $i = $c.SelectedIndex - 1
+  if ($i -ge $script:Grid.Rows.Count) { return $null }
+  return (Get-RowFilter $script:Grid.Rows[$i])
+}
+
+function Update-ListFilterCombo {
+  $c = $script:CmbListFilter
+  if ($null -eq $c) { return }
+  $script:FillingFilterCombo = $true
+  $keep = $c.SelectedIndex
+  if ($null -ne $script:ListFilterRow -and $script:ListFilterRow -ge 0) { $keep = $script:ListFilterRow + 1; $script:ListFilterRow = $null }
+  $c.Items.Clear()
+  [void]$c.Items.Add((T 'list_filter_all'))
+  foreach ($row in $script:Grid.Rows) { [void]$c.Items.Add(([string]$row.Cells['FName'].Value).Trim()) }
+  if ($keep -lt 0 -or $keep -ge $c.Items.Count) { $keep = 0 }
+  $c.SelectedIndex = $keep
+  $script:FillingFilterCombo = $false
 }
 
 # Sorting by a column of the table list (click on the header; again = other direction)
@@ -1615,7 +1638,7 @@ function Select-TablesInList($tables) {
 
 # Table list columns always fill the visible width exactly, so there is never a horizontal
 # scroll bar (whatever the setup size, Windows scaling or vertical scroll bar).
-$script:ListColWeights = @(130, 80, 40, 70, 56, 34)   # title, manufacturer, year, stars, preview, VPX
+$script:ListColWeights = @(330, 120, 46, 76, 56, 40)   # title, manufacturer, year, stars, preview, VPX
 function Fit-TableColumns {
   $lv = $script:ListTables
   if ($null -eq $lv -or $lv.Columns.Count -ne $script:ListColWeights.Count) { return }
@@ -1895,13 +1918,14 @@ try {
     # ---------------- Tabs (left) ----------------
     $script:Tabs = New-Object System.Windows.Forms.TabControl
     $script:Tabs.Location = New-Object System.Drawing.Point(10, 10)
-    $script:Tabs.Size = New-Object System.Drawing.Size(650, 740)
+    $script:Tabs.Size = New-Object System.Drawing.Size(1370, 740)   # full width: the table list has its own tab
     $form.Controls.Add($script:Tabs)
 
     $tabStart   = New-TabPage $script:Tabs (T 'tab_start')
     $tabPaths   = New-TabPage $script:Tabs (T 'tab_paths')
     $tabDisplay = New-TabPage $script:Tabs (T 'tab_display')
     $script:TabFilters = New-TabPage $script:Tabs (T 'tab_filters')
+    $script:TabTables  = New-TabPage $script:Tabs (T 'tab_tables')
 
     # ---- Getting started ----
     [void](New-Label $tabStart (T 'intro') 12 12 610 52)
@@ -1921,7 +1945,7 @@ try {
     }
     $script:Steps[0].Button.Add_Click({ $script:Tabs.SelectedIndex = 1 })
     $script:Steps[1].Button.Add_Click({ $script:Tabs.SelectedIndex = 1 })
-    $script:Steps[2].Button.Add_Click({ $script:ChkMissing.Checked = $true })
+    $script:Steps[2].Button.Add_Click({ $script:ChkMissing.Checked = $true; $script:Tabs.SelectedTab = $script:TabTables })
     $script:Steps[3].Button.Add_Click({ $script:Tabs.SelectedTab = $script:TabFilters })
     $script:Steps[4].Button.Add_Click({
       [void]$script:Grid.EndEdit()
@@ -2269,7 +2293,7 @@ try {
       if ($script:Loading) { return }
       $cell = $script:Grid.CurrentCell
       $r = if ($null -eq $cell) { -1 } else { $cell.RowIndex }
-      if ($r -ne $script:LastRow) { $script:LastRow = $r; Update-TableList }
+      if ($r -ne $script:LastRow) { $script:LastRow = $r; $script:ListFilterRow = $r }
     })
 
     $bx = 10; $by = 662
@@ -2310,44 +2334,52 @@ try {
     $bUp.Add_Click({ Move-GridRow -1 })
     $bDown.Add_Click({ Move-GridRow 1 })
 
-    # ---------------- Right panel ----------------
-    $script:LblList = New-Label $form '' 674 14 216 22 $FontBold
+    # ---------------- Tab "Tables": table list with preview (full width) ----------------
+    $tt = $script:TabTables
+    $script:LblList = New-Label $tt '' 8 12 300 22 $FontBold
+    [void](New-Label $tt (T 'list_filter_lbl') 316 12 56 22)
+    $script:CmbListFilter = New-Object System.Windows.Forms.ComboBox
+    $script:CmbListFilter.DropDownStyle = 'DropDownList'
+    $script:CmbListFilter.Location = New-Object System.Drawing.Point(374, 8)
+    $script:CmbListFilter.Width = 230
+    $tt.Controls.Add($script:CmbListFilter)
+    $script:CmbListFilter.Add_SelectedIndexChanged({ if (-not $script:FillingFilterCombo) { Update-TableList } })
     # table list editor (experiment): search the tables folder, fill in from the file names
-    $bSearch = New-Button $form (T 'ts_btn') 894 8 98 26
+    $bSearch = New-Button $tt (T 'ts_btn') 636 6 124 26
     $bSearch.Add_Click({ End-CellEdit $true; Invoke-TableSearch })
-    $bFill = New-Button $form (T 'fill_btn') 996 8 98 26
+    $bFill = New-Button $tt (T 'fill_btn') 766 6 124 26
     $bFill.Add_Click({ End-CellEdit $true; Invoke-FillIn })
     $tip = New-Object System.Windows.Forms.ToolTip
     $tip.SetToolTip($bSearch, (T 'ts_tip')); $tip.SetToolTip($bFill, (T 'fill_tip'))
-    $bDup = New-Button $form (T 'dup_btn') 1104 8 150 26
-    $bDup.Add_Click({ Show-DuplicateFinder $this.FindForm() })
-    $tip.SetToolTip($bDup, (T 'dup_tip'))
+    $bSimilar = New-Button $tt (T 'dup_btn') 896 6 172 26
+    $bSimilar.Add_Click({ Show-DuplicateFinder $this.FindForm() })
+    $tip.SetToolTip($bSimilar, (T 'dup_tip'))
     $script:ChkMissing = New-Object System.Windows.Forms.CheckBox
     $script:ChkMissing.Text = T 'only_missing'; $script:ChkMissing.AutoSize = $true
-    $script:ChkMissing.Location = New-Object System.Drawing.Point(674, 38)
-    $form.Controls.Add($script:ChkMissing)
+    $script:ChkMissing.Location = New-Object System.Drawing.Point(8, 38)
+    $tt.Controls.Add($script:ChkMissing)
     $script:ChkMissing.Add_CheckedChanged({ Update-TableList })
     $script:ChkNoVariant = New-Object System.Windows.Forms.CheckBox
     $script:ChkNoVariant.Text = T 'only_novariant'; $script:ChkNoVariant.AutoSize = $true
-    $script:ChkNoVariant.Location = New-Object System.Drawing.Point(1104, 38)
-    $form.Controls.Add($script:ChkNoVariant)
+    $script:ChkNoVariant.Location = New-Object System.Drawing.Point(330, 38)
+    $tt.Controls.Add($script:ChkNoVariant)
     $script:ChkNoVariant.Add_CheckedChanged({ Update-TableList })
-    $script:ChkFound = New-Object System.Windows.Forms.CheckBox
-    $script:ChkFound.Text = T 'only_found'; $script:ChkFound.AutoSize = $true
-    $script:ChkFound.Location = New-Object System.Drawing.Point(1104, 600)   # below the picture
-    $script:ChkFound.Visible = $false
-    $form.Controls.Add($script:ChkFound)
-    $script:ChkFound.Add_CheckedChanged({ Update-TableList })
     $script:ChkLacks = New-Object System.Windows.Forms.CheckBox
     $script:ChkLacks.Text = T 'only_lacks'; $script:ChkLacks.AutoSize = $true
-    $script:ChkLacks.Location = New-Object System.Drawing.Point(1104, 626)
-    $form.Controls.Add($script:ChkLacks)
+    $script:ChkLacks.Location = New-Object System.Drawing.Point(636, 38)
+    $tt.Controls.Add($script:ChkLacks)
     $script:ChkLacks.Add_CheckedChanged({ Update-TableList })
+    $script:ChkFound = New-Object System.Windows.Forms.CheckBox
+    $script:ChkFound.Text = T 'only_found'; $script:ChkFound.AutoSize = $true
+    $script:ChkFound.Location = New-Object System.Drawing.Point(1078, 540)   # below the picture
+    $script:ChkFound.Visible = $false
+    $tt.Controls.Add($script:ChkFound)
+    $script:ChkFound.Add_CheckedChanged({ Update-TableList })
 
     $script:ListTables = New-Object System.Windows.Forms.ListView
     $lv = $script:ListTables
-    $lv.Location = New-Object System.Drawing.Point(674, 64)
-    $lv.Size = New-Object System.Drawing.Size(420, 664)
+    $lv.Location = New-Object System.Drawing.Point(8, 64)
+    $lv.Size = New-Object System.Drawing.Size(1060, 618)
     $lv.View = 'Details'; $lv.FullRowSelect = $true; $lv.ShowItemToolTips = $true; $lv.MultiSelect = $true; $lv.HideSelection = $false
     [void]$lv.Columns.Add((T 'lv_title'), 138)
     [void]$lv.Columns.Add((T 'lv_mfg'), 80)
@@ -2355,7 +2387,7 @@ try {
     [void]$lv.Columns.Add((T 'lv_stars'), 76)
     [void]$lv.Columns.Add((T 'lv_pic'), 64)
     [void]$lv.Columns.Add((T 'lv_vpx'), 34)
-    $form.Controls.Add($lv)
+    $tt.Controls.Add($lv)
     $lv.Add_Resize({ End-CellEdit $true; Fit-TableColumns })
     $lv.Add_MouseDoubleClick({
       $h = $script:ListTables.HitTest($_.Location)
@@ -2364,7 +2396,7 @@ try {
     $lv.Add_KeyDown({
       if ($_.KeyCode -eq 'F2' -and $script:ListTables.SelectedItems.Count -gt 0) { Start-CellEdit $script:ListTables.SelectedItems[0] 0 }
     })
-    [void](New-Label $form (T 'list_hint') 674 732 420 18 $null $GrayText)
+    [void](New-Label $tt (T 'list_hint') 8 686 1060 18 $null $GrayText)
 
     # right-click menu: VPX variant A-D (with the names from the Paths tab)
     $script:VariantMenu = New-Object System.Windows.Forms.ContextMenuStrip
@@ -2419,10 +2451,10 @@ try {
 
     # dark picture area like the launcher (2:3)
     $picPanel = New-Object System.Windows.Forms.Panel
-    $picPanel.Location = New-Object System.Drawing.Point(1104, 64)
+    $picPanel.Location = New-Object System.Drawing.Point(1078, 8)
     $picPanel.Size = New-Object System.Drawing.Size(276, 414)
     $picPanel.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 30)
-    $form.Controls.Add($picPanel)
+    $tt.Controls.Add($picPanel)
     $script:Picture = New-Object System.Windows.Forms.PictureBox
     $script:Picture.Dock = 'Fill'
     $script:Picture.SizeMode = 'Zoom'
@@ -2433,14 +2465,17 @@ try {
     $script:LblPicMsg.ForeColor = [System.Drawing.Color]::FromArgb(200, 200, 200)
     $script:LblPicMsg.BackColor = [System.Drawing.Color]::Transparent
     $script:Picture.Controls.Add($script:LblPicMsg)
-    $script:LblPicName = New-Label $form '' 1104 486 276 40 $FontBold
-    $script:LblPicInfo = New-Label $form '' 1104 528 276 60 $null $GrayText
+    $script:LblPicName = New-Label $tt '' 1078 428 276 40 $FontBold
+    $script:LblPicInfo = New-Label $tt '' 1078 470 276 60 $null $GrayText
 
     # ---------------- Bottom ----------------
-    $script:Status = New-Label $form (T 'ready') 12 758 650 20 $null ([System.Drawing.Color]::FromArgb(40, 130, 60))
+    $script:Status = New-Label $form (T 'ready') 12 758 1360 20 $null ([System.Drawing.Color]::FromArgb(40, 130, 60))
     [void](New-Label $form (T 'footer') 12 784 1360 20 $null $GrayText)
 
-    $script:Tabs.Add_SelectedIndexChanged({ $script:LastRow = -1; Update-TableList })
+    $script:Tabs.Add_SelectedIndexChanged({
+      if ($script:Tabs.SelectedTab -eq $script:TabTables) { Update-ListFilterCombo }
+      Update-TableList
+    })
     $form.Add_FormClosing({
       [void]$script:Grid.EndEdit()
       if ($script:SaveTimer.Enabled) { Save-Now }

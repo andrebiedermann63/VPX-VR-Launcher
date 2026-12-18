@@ -1,5 +1,16 @@
 # Changelog
 
+## Version 31 (experiment, branch experiment-tischliste)
+
+- **Find similar tables ...:** a window lists pairs of tables with a similar title (possible duplicates), with a slider
+  from 50 to 100 % similarity and "Same manufacturer only". Double-click selects both tables in the table list.
+  Right-click "Intended - do not show again" (e.g. variants of one table) is remembered in `duplicates_ok.txt`.
+
+## Version 30 (experiment, branch experiment-tischliste)
+
+- Missing title, manufacturer or year: the cell is light orange; new box "Only tables with missing details".
+- No horizontal scroll bar in the table list any more (room for the vertical one is always kept).
+
 ## Version 29 (experiment, branch experiment-tischliste)
 
 - After "Search tables" the tables found (new or moved) are shown in green, listed in the message

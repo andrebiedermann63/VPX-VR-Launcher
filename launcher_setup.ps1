@@ -134,6 +134,23 @@ $Texts = @{
     ts_new         = 'New (file  ->  title | manufacturer | year):'
     ts_shown       = 'The tables found are shown in green; the list shows only them until you untick "Only found by the search".'
     only_found     = 'Only found by the search ({0})'
+    only_lacks     = 'Only tables with missing details (orange)'
+    dup_btn        = 'Find similar tables ...'
+    dup_tip        = 'Lists pairs of tables with a similar title - possible duplicates. Mark wanted pairs (variants) as intended.'
+    dup_title      = 'Similar tables'
+    dup_min        = 'Similarity from {0} %'
+    dup_same_mfg   = 'Same manufacturer only'
+    dup_show_ok    = 'Also show pairs marked as intended'
+    dup_count      = '{0} pair(s)'
+    dup_c_pct      = 'Similar'
+    dup_c_a        = 'Table 1'
+    dup_c_b        = 'Table 2'
+    dup_c_years    = 'Year'
+    dup_hint       = 'Double-click a pair: both tables are selected in the table list of the setup (edit or delete them there). Right-click: mark as intended (e.g. variants of one table) - the pair is not shown any more. 100 % = same title; 50 % = half of the letters differ.'
+    dup_show       = 'Show in the table list'
+    dup_mark_ok    = 'Intended - do not show again'
+    dup_unmark     = 'Show again (not intended)'
+    dup_not_in_list = 'The tables are not in the list (filter on the Filters tab?).'
     ts_missing     = 'Tables in the list without a file stay in the list. Remove them with right-click > "Remove from list only".'
     fill_btn       = 'Fill in'
     fill_tip       = 'Fills EMPTY titles, manufacturers, years and stars of all tables from the file and folder names, e.g. "Name (Manufacturer 1991) v1.2". Filled fields stay as they are.'
@@ -286,6 +303,23 @@ $Texts = @{
     ts_new         = 'Neu (Datei  ->  Titel | Hersteller | Jahr):'
     ts_shown       = 'Die gefundenen Tische sind grün markiert; die Liste zeigt nur sie, bis du «Nur von der Suche gefunden» abwählst.'
     only_found     = 'Nur von der Suche gefunden ({0})'
+    only_lacks     = 'Nur Tische mit fehlenden Angaben (orange)'
+    dup_btn        = 'Ähnliche Tische suchen ...'
+    dup_tip        = 'Listet Paare von Tischen mit ähnlichem Titel auf - mögliche Doppelte. Gewollte Paare (Varianten) als gewollt markieren.'
+    dup_title      = 'Ähnliche Tische'
+    dup_min        = 'Ähnlichkeit ab {0} %'
+    dup_same_mfg   = 'Nur gleicher Hersteller'
+    dup_show_ok    = 'Auch als gewollt markierte Paare zeigen'
+    dup_count      = '{0} Paar(e)'
+    dup_c_pct      = 'Ähnlich'
+    dup_c_a        = 'Tisch 1'
+    dup_c_b        = 'Tisch 2'
+    dup_c_years    = 'Jahr'
+    dup_hint       = 'Doppelklick auf ein Paar: Beide Tische werden in der Tischliste des Setups markiert (dort bearbeiten oder löschen). Rechtsklick: als gewollt markieren (z. B. Varianten eines Tisches) - das Paar erscheint nicht mehr. 100 % = gleicher Titel; 50 % = die Hälfte der Buchstaben ist anders.'
+    dup_show       = 'In der Tischliste zeigen'
+    dup_mark_ok    = 'Ist gewollt - nicht mehr anzeigen'
+    dup_unmark     = 'Wieder anzeigen (nicht gewollt)'
+    dup_not_in_list = 'Die Tische sind nicht in der Liste (Filter im Tab Filter?).'
     ts_missing     = 'Tische ohne Datei bleiben in der Liste. Entfernen mit Rechtsklick > «Nur aus Liste entfernen».'
     fill_btn       = 'Ausfüllen'
     fill_tip       = 'Füllt LEERE Titel, Hersteller, Jahre und Sterne aller Tische aus den Datei- und Ordnernamen, z. B. «Name (Hersteller 1991) v1.2». Ausgefüllte Felder bleiben, wie sie sind.'
@@ -936,7 +970,10 @@ function Update-TableList {
     $has = $hasPic -or $hasVid
     if ($onlyMissing -and $has) { continue }
     if ($script:ChkNoVariant.Checked -and $t.Vpx -ne '') { continue }
+    $lacks = ($t.Manufacturer -eq '' -or $t.Year -le 0 -or $t.Title -eq '')
+    if ($script:ChkLacks.Checked -and -not $lacks) { continue }
     $item = New-Object System.Windows.Forms.ListViewItem($t.Title)
+    $item.UseItemStyleForSubItems = $false
     [void]$item.SubItems.Add($t.Manufacturer)
     [void]$item.SubItems.Add($(if ($t.Year -gt 0) { [string]$t.Year } else { '-' }))
     [void]$item.SubItems.Add(([string][char]0x2605) * $t.Stars)
@@ -947,8 +984,13 @@ function Update-TableList {
     # start file (.bat with the table's name): has priority, chooses VPX itself
     $bat = ($tf -ne '' -and [System.IO.File]::Exists([System.IO.Path]::Combine($tf, [System.IO.Path]::ChangeExtension($t.Filename, '.bat'))))
     [void]$item.SubItems.Add($(if ($bat) { '.bat' } elseif ($t.Vpx -ne '') { $t.Vpx } else { '(A)' }))
-    if (-not $has) { $item.ForeColor = [System.Drawing.Color]::FromArgb(170, 60, 60) }
-    if ($found) { $item.BackColor = [System.Drawing.Color]::FromArgb(220, 245, 220) }   # found by the last search
+    if (-not $has) { foreach ($si in $item.SubItems) { $si.ForeColor = [System.Drawing.Color]::FromArgb(170, 60, 60) } }
+    if ($found) { foreach ($si in $item.SubItems) { $si.BackColor = [System.Drawing.Color]::FromArgb(220, 245, 220) } }   # found by the last search
+    # missing title / manufacturer / year: that cell in light orange
+    $lackColor = [System.Drawing.Color]::FromArgb(255, 224, 178)
+    if ($t.Title -eq '') { $item.SubItems[0].BackColor = $lackColor }
+    if ($t.Manufacturer -eq '') { $item.SubItems[1].BackColor = $lackColor }
+    if ($t.Year -le 0) { $item.SubItems[2].BackColor = $lackColor }
     $item.ToolTipText = $t.Filename   # with the sub folder, if there is one
     if ($bat) { $item.ToolTipText += "`n" + (T 'start_file_tip') }
     $item.Tag = $t
@@ -1363,9 +1405,212 @@ function End-CellEdit([bool]$save) {
     3 { $t.Stars = ConvertTo-IntOr $val 0; $item.SubItems[3].Text = ([string][char]0x2605) * $t.Stars }
     5 { $t.Vpx = $val; if ($item.SubItems[5].Text -ne '.bat') { $item.SubItems[5].Text = $(if ($val -ne '') { $val } else { '(A)' }) } }
   }
+  if ($col -le 2) {   # orange cell for a missing title / manufacturer / year, as in Update-TableList
+    $empty = @(($t.Title -eq ''), ($t.Manufacturer -eq ''), ($t.Year -le 0))[$col]
+    $found = ($null -ne $script:LastFound -and $script:LastFound.ContainsKey($t.Filename.ToLower()))
+    $item.SubItems[$col].BackColor = if ($empty) { [System.Drawing.Color]::FromArgb(255, 224, 178) } elseif ($found) { [System.Drawing.Color]::FromArgb(220, 245, 220) } else { $script:ListTables.BackColor }
+  }
   if (Save-TablesCsv) { Show-CsvSaved }
   foreach ($row in $script:Grid.Rows) { Update-RowCount $row }
   Update-Steps
+}
+
+# ---------------------------------------------------------------------------
+# Find similar tables (experiment, version 31): pairs of tables with a similar title.
+# Similarity = 100 % minus the share of letters that would have to change (Levenshtein) after
+# lower case, without punctuation and a leading "The". Pairs marked "intended" are kept in
+# duplicates_ok.txt next to the setup (by file name without folder, so renaming folders is fine).
+# The comparison runs in a small C# helper - plain PowerShell would take minutes.
+# ---------------------------------------------------------------------------
+function Initialize-DupFinder {   # compiled on first use only (takes a moment)
+  if ('VpxDupFinder' -as [type]) { return }
+  Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Text;
+public static class VpxDupFinder {
+  public static string Norm(string s) {
+    if (s == null) return "";
+    s = s.Trim().ToLowerInvariant();
+    if (s.StartsWith("the ")) s = s.Substring(4);
+    StringBuilder sb = new StringBuilder();
+    foreach (char c in s) { if (char.IsLetterOrDigit(c)) sb.Append(c); }
+    return sb.ToString();
+  }
+  public static int Similarity(string a, string b) {
+    if (a.Length == 0 || b.Length == 0) return 0;
+    int[] prev = new int[b.Length + 1], cur = new int[b.Length + 1];
+    for (int j = 0; j <= b.Length; j++) prev[j] = j;
+    for (int i = 1; i <= a.Length; i++) {
+      cur[0] = i;
+      for (int j = 1; j <= b.Length; j++) {
+        int cost = a[i - 1] == b[j - 1] ? 0 : 1;
+        cur[j] = Math.Min(Math.Min(prev[j] + 1, cur[j - 1] + 1), prev[j - 1] + cost);
+      }
+      int[] t = prev; prev = cur; cur = t;
+    }
+    return (int)Math.Round(100.0 * (1.0 - (double)prev[b.Length] / Math.Max(a.Length, b.Length)));
+  }
+  // returns i, j, percent for every pair with at least minPct (titles already normalised)
+  public static int[] Pairs(string[] titles, int minPct) {
+    List<int> res = new List<int>();
+    for (int i = 0; i < titles.Length; i++) {
+      for (int j = i + 1; j < titles.Length; j++) {
+        string a = titles[i], b = titles[j];
+        if (a.Length == 0 || b.Length == 0) continue;
+        int la = a.Length, lb = b.Length;
+        // quick skip: the length difference alone already keeps it below minPct
+        if (100.0 * (1.0 - (double)Math.Abs(la - lb) / Math.Max(la, lb)) < minPct) continue;
+        int p = Similarity(a, b);
+        if (p >= minPct) { res.Add(i); res.Add(j); res.Add(p); }
+      }
+    }
+    return res.ToArray();
+  }
+}
+'@
+}
+
+$DupOkPath = Join-Path $Root 'duplicates_ok.txt'
+function Get-DupKey($a, $b) {
+  $x = @($a.Base.ToLower(), $b.Base.ToLower()) | Sort-Object
+  return $x[0] + ' | ' + $x[1]
+}
+function Read-DupOk {
+  $h = @{}
+  if (Test-Path -LiteralPath $DupOkPath) {
+    foreach ($l in [System.IO.File]::ReadAllLines($DupOkPath)) { $l = $l.Trim(); if ($l -ne '' -and -not $l.StartsWith(';')) { $h[$l.ToLower()] = $true } }
+  }
+  return $h
+}
+function Write-DupOk($h) {
+  $lines = @('; Pairs of tables marked "intended" in the setup (Find similar tables). One pair per line:',
+             '; file name 1 | file name 2  (without folder and .vpx). Delete a line to see the pair again.')
+  $lines += @($h.Keys | Sort-Object)
+  [System.IO.File]::WriteAllLines($DupOkPath, $lines, (New-Object System.Text.UTF8Encoding($true)))
+}
+
+function Show-DuplicateFinder($owner) {
+  if ($null -ne $script:DupForm -and -not $script:DupForm.IsDisposed) { $script:DupForm.Activate(); return }
+  End-CellEdit $true
+  $owner.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
+  Initialize-DupFinder
+  $tabs = @($script:Tables)
+  $script:DupTables = $tabs
+  $norm = [string[]]@($tabs | ForEach-Object { [VpxDupFinder]::Norm($_.Title) })
+  $raw = [VpxDupFinder]::Pairs($norm, 50)
+  $pairs = New-Object System.Collections.ArrayList
+  for ($k = 0; $k -lt $raw.Length; $k += 3) {
+    $a = $tabs[$raw[$k]]; $b = $tabs[$raw[$k + 1]]
+    [void]$pairs.Add([pscustomobject]@{ A = $a; B = $b; Pct = $raw[$k + 2]; SameMfg = ($a.Manufacturer -ieq $b.Manufacturer); Key = (Get-DupKey $a $b) })
+  }
+  $script:DupPairs = @($pairs | Sort-Object -Property @{ Expression = 'Pct'; Descending = $true }, @{ Expression = { $_.A.Title } })
+  $script:DupOk = Read-DupOk
+  $owner.Cursor = [System.Windows.Forms.Cursors]::Default
+
+  $f = New-Object System.Windows.Forms.Form
+  $script:DupForm = $f
+  $f.Text = T 'dup_title'
+  $f.Font = $owner.Font
+  $f.StartPosition = 'CenterParent'
+  $f.Size = New-Object System.Drawing.Size([int]($owner.Width * 0.7), [int]($owner.Height * 0.75))
+  $f.MinimumSize = New-Object System.Drawing.Size(600, 350)
+  $f.Owner = $owner
+  $f.ShowInTaskbar = $false
+
+  $top = New-Object System.Windows.Forms.FlowLayoutPanel
+  $top.Dock = 'Top'; $top.AutoSize = $true; $top.Padding = New-Object System.Windows.Forms.Padding(8, 8, 8, 4); $top.WrapContents = $true
+  $lblPct = New-Object System.Windows.Forms.Label; $lblPct.AutoSize = $true; $lblPct.Margin = New-Object System.Windows.Forms.Padding(0, 10, 6, 0)
+  $trk = New-Object System.Windows.Forms.TrackBar
+  $trk.Minimum = 50; $trk.Maximum = 100; $trk.TickFrequency = 5; $trk.SmallChange = 1; $trk.LargeChange = 5; $trk.Value = 85; $trk.Width = 260
+  $chkMfg = New-Object System.Windows.Forms.CheckBox; $chkMfg.Text = T 'dup_same_mfg'; $chkMfg.Checked = $true; $chkMfg.AutoSize = $true; $chkMfg.Margin = New-Object System.Windows.Forms.Padding(16, 10, 6, 0)
+  $chkOk = New-Object System.Windows.Forms.CheckBox; $chkOk.Text = T 'dup_show_ok'; $chkOk.AutoSize = $true; $chkOk.Margin = New-Object System.Windows.Forms.Padding(16, 10, 6, 0)
+  $lblCount = New-Object System.Windows.Forms.Label; $lblCount.AutoSize = $true; $lblCount.Margin = New-Object System.Windows.Forms.Padding(16, 10, 6, 0); $lblCount.Font = $FontBold
+  $top.Controls.AddRange(@($lblPct, $trk, $chkMfg, $chkOk, $lblCount))
+
+  $hint = New-Object System.Windows.Forms.Label
+  $hint.Dock = 'Bottom'; $hint.Height = [int]($f.Font.Height * 2.6); $hint.Padding = New-Object System.Windows.Forms.Padding(8, 4, 8, 4)
+  $hint.ForeColor = $GrayText; $hint.Text = T 'dup_hint'
+
+  $lv = New-Object System.Windows.Forms.ListView
+  $lv.Dock = 'Fill'; $lv.View = 'Details'; $lv.FullRowSelect = $true; $lv.MultiSelect = $true; $lv.HideSelection = $false; $lv.ShowItemToolTips = $true
+  foreach ($c in @(@((T 'dup_c_pct'), 50), @((T 'dup_c_a'), 230), @((T 'dup_c_b'), 230), @((T 'lv_mfg'), 130), @((T 'dup_c_years'), 90))) { [void]$lv.Columns.Add($c[0], $c[1]) }
+  $f.Controls.Add($lv); $f.Controls.Add($hint); $f.Controls.Add($top)
+
+  $script:DupTrk = $trk; $script:DupLv = $lv; $script:DupChkMfg = $chkMfg; $script:DupChkOk = $chkOk
+  $script:DupLblPct = $lblPct; $script:DupLblCount = $lblCount
+  $trk.Add_ValueChanged({ Update-DupList })
+  $chkMfg.Add_CheckedChanged({ Update-DupList })
+  $chkOk.Add_CheckedChanged({ Update-DupList })
+
+  # double-click: show both tables in the table list of the setup
+  $lv.Add_MouseDoubleClick({
+    $sel = @($script:DupLv.SelectedItems); if ($sel.Count -eq 0) { return }
+    Select-TablesInList @($sel[0].Tag.A, $sel[0].Tag.B)
+  })
+  $menu = New-Object System.Windows.Forms.ContextMenuStrip
+  $miShow = New-Object System.Windows.Forms.ToolStripMenuItem((T 'dup_show'))
+  $miShow.Add_Click({ $sel = @($script:DupLv.SelectedItems); if ($sel.Count) { Select-TablesInList @($sel[0].Tag.A, $sel[0].Tag.B) } })
+  $miOk = New-Object System.Windows.Forms.ToolStripMenuItem((T 'dup_mark_ok'))
+  $miOk.Add_Click({
+    foreach ($it in @($script:DupLv.SelectedItems)) { $script:DupOk[$it.Tag.Key] = $true }
+    try { Write-DupOk $script:DupOk } catch { }
+    Update-DupList
+  })
+  $miUndo = New-Object System.Windows.Forms.ToolStripMenuItem((T 'dup_unmark'))
+  $miUndo.Add_Click({
+    foreach ($it in @($script:DupLv.SelectedItems)) { $script:DupOk.Remove($it.Tag.Key) }
+    try { Write-DupOk $script:DupOk } catch { }
+    Update-DupList
+  })
+  [void]$menu.Items.AddRange(@($miShow, $miOk, $miUndo))
+  $menu.Add_Opening({ if ($script:DupLv.SelectedItems.Count -eq 0) { $_.Cancel = $true } })
+  $lv.ContextMenuStrip = $menu
+
+  Update-DupList
+  $f.Show($owner)
+}
+
+function Update-DupList {
+    $trk = $script:DupTrk; $lv = $script:DupLv; $chkMfg = $script:DupChkMfg; $chkOk = $script:DupChkOk
+    $lblPct = $script:DupLblPct; $lblCount = $script:DupLblCount
+    $min = $trk.Value
+    $lblPct.Text = (T 'dup_min') -f $min
+    $lv.BeginUpdate(); $lv.Items.Clear()
+    $n = 0
+    foreach ($p in $script:DupPairs) {
+      if ($p.Pct -lt $min) { continue }
+      if ($chkMfg.Checked -and -not $p.SameMfg) { continue }
+      $isOk = $script:DupOk.ContainsKey($p.Key)
+      if ($isOk -and -not $chkOk.Checked) { continue }
+      $it = New-Object System.Windows.Forms.ListViewItem(([string]$p.Pct + ' %'))
+      [void]$it.SubItems.Add($p.A.Title); [void]$it.SubItems.Add($p.B.Title)
+      [void]$it.SubItems.Add($(if ($p.SameMfg) { $p.A.Manufacturer } else { $p.A.Manufacturer + ' / ' + $p.B.Manufacturer }))
+      $ya = if ($p.A.Year -gt 0) { [string]$p.A.Year } else { '-' }; $yb = if ($p.B.Year -gt 0) { [string]$p.B.Year } else { '-' }
+      [void]$it.SubItems.Add($(if ($ya -eq $yb) { $ya } else { $ya + ' / ' + $yb }))
+      $it.ToolTipText = $p.A.Filename + "`n" + $p.B.Filename
+      if ($isOk) { $it.ForeColor = $GrayText }
+      $it.Tag = $p
+      [void]$lv.Items.Add($it); $n++
+      if ($n -ge 2000) { break }
+    }
+    $lv.EndUpdate()
+    $lblCount.Text = (T 'dup_count') -f $n
+}
+
+# Select the given tables in the table list (switch off the list's own "only ..." boxes if needed)
+function Select-TablesInList($tables) {
+  $want = @{}; foreach ($t in $tables) { $want[$t.Filename.ToLower()] = $true }
+  $lv = $script:ListTables
+  $visible = @($lv.Items | Where-Object { $want.ContainsKey($_.Tag.Filename.ToLower()) })
+  if ($visible.Count -lt $want.Count) {
+    foreach ($c in $script:ChkFound, $script:ChkLacks, $script:ChkMissing, $script:ChkNoVariant) { if ($null -ne $c) { $c.Checked = $false } }
+    $visible = @($lv.Items | Where-Object { $want.ContainsKey($_.Tag.Filename.ToLower()) })
+  }
+  $lv.SelectedItems.Clear()
+  foreach ($it in $visible) { $it.Selected = $true }
+  if ($visible.Count) { $visible[0].EnsureVisible(); $visible[0].Focused = $true }
+  else { $script:Status.ForeColor = $GrayText; $script:Status.Text = T 'dup_not_in_list' }
 }
 
 # Table list columns always fill the visible width exactly, so there is never a horizontal
@@ -1374,7 +1619,9 @@ $script:ListColWeights = @(130, 80, 40, 70, 56, 34)   # title, manufacturer, yea
 function Fit-TableColumns {
   $lv = $script:ListTables
   if ($null -eq $lv -or $lv.Columns.Count -ne $script:ListColWeights.Count) { return }
-  $avail = $lv.ClientSize.Width - 1
+  # Always leave room for the vertical scroll bar: it can appear only after the columns were
+  # fitted (e.g. when a filter shows few tables first), which brought the horizontal bar back
+  $avail = $lv.Width - [System.Windows.Forms.SystemInformation]::VerticalScrollBarWidth - 2 * [System.Windows.Forms.SystemInformation]::Border3DSize.Width - 2
   if ($avail -lt 100) { return }
   $total = 0; foreach ($w in $script:ListColWeights) { $total += $w }
   $used = 0
@@ -2072,6 +2319,9 @@ try {
     $bFill.Add_Click({ End-CellEdit $true; Invoke-FillIn })
     $tip = New-Object System.Windows.Forms.ToolTip
     $tip.SetToolTip($bSearch, (T 'ts_tip')); $tip.SetToolTip($bFill, (T 'fill_tip'))
+    $bDup = New-Button $form (T 'dup_btn') 1104 8 150 26
+    $bDup.Add_Click({ Show-DuplicateFinder $this.FindForm() })
+    $tip.SetToolTip($bDup, (T 'dup_tip'))
     $script:ChkMissing = New-Object System.Windows.Forms.CheckBox
     $script:ChkMissing.Text = T 'only_missing'; $script:ChkMissing.AutoSize = $true
     $script:ChkMissing.Location = New-Object System.Drawing.Point(674, 38)
@@ -2088,6 +2338,11 @@ try {
     $script:ChkFound.Visible = $false
     $form.Controls.Add($script:ChkFound)
     $script:ChkFound.Add_CheckedChanged({ Update-TableList })
+    $script:ChkLacks = New-Object System.Windows.Forms.CheckBox
+    $script:ChkLacks.Text = T 'only_lacks'; $script:ChkLacks.AutoSize = $true
+    $script:ChkLacks.Location = New-Object System.Drawing.Point(1104, 626)
+    $form.Controls.Add($script:ChkLacks)
+    $script:ChkLacks.Add_CheckedChanged({ Update-TableList })
 
     $script:ListTables = New-Object System.Windows.Forms.ListView
     $lv = $script:ListTables

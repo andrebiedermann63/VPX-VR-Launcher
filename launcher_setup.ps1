@@ -1548,7 +1548,7 @@ function Show-DuplicateFinder($owner) {
   $trk.Minimum = 50; $trk.Maximum = 100; $trk.TickFrequency = 5; $trk.SmallChange = 1; $trk.LargeChange = 5; $trk.Value = 85; $trk.Width = 260
   $chkMfg = New-Object System.Windows.Forms.CheckBox; $chkMfg.Text = T 'dup_same_mfg'; $chkMfg.Checked = $true; $chkMfg.AutoSize = $true; $chkMfg.Margin = New-Object System.Windows.Forms.Padding(16, 10, 6, 0)
   $chkOk = New-Object System.Windows.Forms.CheckBox; $chkOk.Text = T 'dup_show_ok'; $chkOk.AutoSize = $true; $chkOk.Margin = New-Object System.Windows.Forms.Padding(16, 10, 6, 0)
-  $lblCount = New-Object System.Windows.Forms.Label; $lblCount.AutoSize = $true; $lblCount.Margin = New-Object System.Windows.Forms.Padding(16, 10, 6, 0); $lblCount.Font = $FontBold
+  $lblCount = New-Object System.Windows.Forms.Label; $lblCount.AutoSize = $true; $lblCount.Margin = New-Object System.Windows.Forms.Padding(16, 10, 6, 0); $lblCount.Font = New-Object System.Drawing.Font($f.Font, [System.Drawing.FontStyle]::Bold)
   $top.Controls.AddRange(@($lblPct, $trk, $chkMfg, $chkOk, $lblCount))
 
   $hint = New-Object System.Windows.Forms.Label
@@ -1560,6 +1560,8 @@ function Show-DuplicateFinder($owner) {
   foreach ($c in @(@((T 'dup_c_pct'), 50), @((T 'dup_c_a'), 230), @((T 'dup_c_b'), 230), @((T 'lv_mfg'), 130), @((T 'dup_c_years'), 90))) { [void]$lv.Columns.Add($c[0], $c[1]) }
   $f.Controls.Add($lv); $f.Controls.Add($hint); $f.Controls.Add($top)
 
+  # columns always fill the window: similarity, manufacturer and year fixed, the two titles share the rest
+  $lv.Add_Resize({ Fit-DupColumns })
   $script:DupTrk = $trk; $script:DupLv = $lv; $script:DupChkMfg = $chkMfg; $script:DupChkOk = $chkOk
   $script:DupLblPct = $lblPct; $script:DupLblCount = $lblCount
   $trk.Add_ValueChanged({ Update-DupList })
@@ -1592,6 +1594,21 @@ function Show-DuplicateFinder($owner) {
 
   Update-DupList
   $f.Show($owner)
+  Fit-DupColumns
+}
+
+function Fit-DupColumns {
+  $lv = $script:DupLv
+  if ($null -eq $lv -or $lv.Columns.Count -ne 5) { return }
+  $em = $lv.Font.Height   # scales with the setup size
+  $avail = $lv.Width - [System.Windows.Forms.SystemInformation]::VerticalScrollBarWidth - 2 * [System.Windows.Forms.SystemInformation]::Border3DSize.Width - 2
+  $wPct = [int]($em * 4.5); $wMfg = [int]($em * 9); $wYear = [int]($em * 7.5)
+  $rest = [Math]::Max(2 * $em * 6, $avail - $wPct - $wMfg - $wYear)
+  $lv.Columns[0].Width = $wPct
+  $lv.Columns[1].Width = [int][Math]::Floor($rest / 2)
+  $lv.Columns[2].Width = $rest - [int][Math]::Floor($rest / 2)
+  $lv.Columns[3].Width = $wMfg
+  $lv.Columns[4].Width = $wYear
 }
 
 function Update-DupList {

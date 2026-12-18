@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 33 (experiment, branch experiment-tischliste)
+
+- Similar tables: the columns fill the window (the two titles share the width) and follow its size; pair count in normal size.
+
 ## Version 32 (experiment, branch experiment-tischliste)
 
 - The table list has its own tab **Tables** and uses the full window width (title column much wider).

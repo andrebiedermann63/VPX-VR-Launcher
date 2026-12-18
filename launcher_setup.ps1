@@ -131,6 +131,9 @@ $Texts = @{
     ts_dups        = '{0} table name(s) exist more than once. Every table name may exist only once (in the folders and in tables.csv). Nothing was changed:'
     ts_done        = "Tables folder searched: {0} tables found.`r`n`r`nNew in the list: {1}`r`nMoved (path updated): {2}`r`nIn the list but not found: {3}"
     ts_moved       = 'Moved:'
+    ts_new         = 'New (file  ->  title | manufacturer | year):'
+    ts_shown       = 'The tables found are shown in green; the list shows only them until you untick "Only found by the search".'
+    only_found     = 'Only found by the search ({0})'
     ts_missing     = 'Tables in the list without a file stay in the list. Remove them with right-click > "Remove from list only".'
     fill_btn       = 'Fill in'
     fill_tip       = 'Fills EMPTY titles, manufacturers, years and stars of all tables from the file and folder names, e.g. "Name (Manufacturer 1991) v1.2". Filled fields stay as they are.'
@@ -280,6 +283,9 @@ $Texts = @{
     ts_dups        = '{0} Tischname(n) gibt es mehrfach. Jeder Tischname darf nur einmal vorkommen (in den Ordnern und in tables.csv). Es wurde nichts geändert:'
     ts_done        = "Tische-Ordner durchsucht: {0} Tische gefunden.`r`n`r`nNeu in der Liste: {1}`r`nVerschoben (Pfad angepasst): {2}`r`nIn der Liste, aber nicht gefunden: {3}"
     ts_moved       = 'Verschoben:'
+    ts_new         = 'Neu (Datei  ->  Titel | Hersteller | Jahr):'
+    ts_shown       = 'Die gefundenen Tische sind grün markiert; die Liste zeigt nur sie, bis du «Nur von der Suche gefunden» abwählst.'
+    only_found     = 'Nur von der Suche gefunden ({0})'
     ts_missing     = 'Tische ohne Datei bleiben in der Liste. Entfernen mit Rechtsklick > «Nur aus Liste entfernen».'
     fill_btn       = 'Ausfüllen'
     fill_tip       = 'Füllt LEERE Titel, Hersteller, Jahre und Sterne aller Tische aus den Datei- und Ordnernamen, z. B. «Name (Hersteller 1991) v1.2». Ausgefüllte Felder bleiben, wie sie sind.'
@@ -891,6 +897,28 @@ function Get-ActiveFilter {
   return (Get-RowFilter $script:Grid.Rows[$cell.RowIndex])
 }
 
+# Sorting by a column of the table list (click on the header; again = other direction)
+$script:SortCol = 0; $script:SortDesc = $false
+function Get-SortedTables {
+  $key = switch ($script:SortCol) {
+    0 { { $_.Title } }
+    1 { { $_.Manufacturer } }
+    2 { { $_.Year } }
+    3 { { $_.Stars } }
+    4 { { [int]($script:ImageIndex.ContainsKey($_.Base) -or $script:VideoIndex.ContainsKey($_.Base)) } }
+    5 { { if ($_.Vpx -ne '') { $_.Vpx } else { 'A' } } }
+  }
+  return @($script:Tables | Sort-Object -Property @{ Expression = $key; Descending = $script:SortDesc }, @{ Expression = { $_.Title } })
+}
+function Update-SortMarks {
+  $lv = $script:ListTables
+  for ($i = 0; $i -lt $lv.Columns.Count; $i++) {
+    $txt = $lv.Columns[$i].Text -replace ' [\u25B2\u25BC]$', ''
+    if ($i -eq $script:SortCol) { $txt += ' ' + $(if ($script:SortDesc) { [char]0x25BC } else { [char]0x25B2 }) }
+    $lv.Columns[$i].Text = $txt
+  }
+}
+
 function Update-TableList {
   $f = Get-ActiveFilter
   $onlyMissing = $script:ChkMissing.Checked
@@ -899,8 +927,10 @@ function Update-TableList {
   $lv.Items.Clear()
   $count = 0
   $tf = Expand-LauncherPath $script:Cfg.table_folder
-  foreach ($t in $script:Tables) {
+  foreach ($t in (Get-SortedTables)) {
     if ($null -ne $f -and -not (Test-FilterMatch $t $f)) { continue }
+    $found = ($null -ne $script:LastFound -and $script:LastFound.ContainsKey($t.Filename.ToLower()))
+    if ($script:ChkFound.Checked -and -not $found) { continue }
     $hasPic = $script:ImageIndex.ContainsKey($t.Base)
     $hasVid = $script:VideoIndex.ContainsKey($t.Base)
     $has = $hasPic -or $hasVid
@@ -918,6 +948,7 @@ function Update-TableList {
     $bat = ($tf -ne '' -and [System.IO.File]::Exists([System.IO.Path]::Combine($tf, [System.IO.Path]::ChangeExtension($t.Filename, '.bat'))))
     [void]$item.SubItems.Add($(if ($bat) { '.bat' } elseif ($t.Vpx -ne '') { $t.Vpx } else { '(A)' }))
     if (-not $has) { $item.ForeColor = [System.Drawing.Color]::FromArgb(170, 60, 60) }
+    if ($found) { $item.BackColor = [System.Drawing.Color]::FromArgb(220, 245, 220) }   # found by the last search
     $item.ToolTipText = $t.Filename   # with the sub folder, if there is one
     if ($bat) { $item.ToolTipText += "`n" + (T 'start_file_tip') }
     $item.Tag = $t
@@ -926,6 +957,7 @@ function Update-TableList {
   }
   $lv.EndUpdate()
   Fit-TableColumns
+  Update-SortMarks
   if ($null -ne $f) { $script:LblList.Text = (T 'list_filter') -f $f.Name, $count }
   else { $script:LblList.Text = (T 'list_all') -f $count }
   if ($lv.Items.Count -gt 0) { $lv.Items[0].Selected = $true } else { Show-Picture $null }
@@ -1122,7 +1154,8 @@ function Invoke-TableSearch {
   }
   $rx = Get-BrandRegex
   $rows = New-Object System.Collections.ArrayList; foreach ($r in $script:CsvRows) { [void]$rows.Add($r) }
-  $nNew = 0; $nMoved = 0; $moved = @(); $firstNew = ''
+  $nNew = 0; $nMoved = 0; $moved = @(); $firstNew = ''; $newNames = @()
+  $script:LastFound = @{}
   foreach ($k in ($disk.Keys | Sort-Object)) {
     $rel = $disk[$k]
     if ($inCsv.ContainsKey($k)) {
@@ -1130,6 +1163,7 @@ function Invoke-TableSearch {
       if ((Get-TablePath ([string]$r.Filename)).Rel -ine $rel) {
         if ($moved.Count -lt 15) { $moved += ([string]$r.Filename) + '  ->  ' + $rel }
         $r | Add-Member -NotePropertyName Filename -NotePropertyValue $rel -Force
+        $script:LastFound[$rel.ToLower()] = $true
         $nMoved++
       }
     } else {
@@ -1137,6 +1171,8 @@ function Invoke-TableSearch {
       [void](Set-RowGuess $r $rx)
       [void]$rows.Add($r); $nNew++
       if ($firstNew -eq '') { $firstNew = $rel }
+      $script:LastFound[$rel.ToLower()] = $true
+      if ($newNames.Count -lt 20) { $newNames += [System.IO.Path]::GetFileNameWithoutExtension($rel) + '   ->   ' + $r.Title + ' | ' + $r.Manufacturer + ' | ' + $r.Year }
     }
   }
   $missing = 0
@@ -1146,9 +1182,15 @@ function Invoke-TableSearch {
     $script:CsvRows = @($rows)
     if (-not (Save-TablesCsv)) { return }
   }
+  # found tables: green in the list, and the list shows only them until the box is unticked
+  $script:ChkFound.Visible = ($script:LastFound.Count -gt 0)
+  $script:ChkFound.Text = (T 'only_found') -f $script:LastFound.Count
+  $script:ChkFound.Checked = ($script:LastFound.Count -gt 0)
   Update-AfterCsvChange $firstNew
   Show-CsvSaved
   $txt = (T 'ts_done') -f $disk.Count, $nNew, $nMoved, $missing
+  if ($newNames.Count) { $txt += "`r`n`r`n" + (T 'ts_new') + "`r`n" + ($newNames -join "`r`n") + $(if ($nNew -gt 20) { "`r`n..." } else { '' }) }
+  if ($script:LastFound.Count) { $txt += "`r`n`r`n" + (T 'ts_shown') }
   if ($moved.Count) { $txt += "`r`n`r`n" + (T 'ts_moved') + "`r`n" + ($moved -join "`r`n") }
   if ($missing) { $txt += "`r`n`r`n" + (T 'ts_missing') }
   [void][System.Windows.Forms.MessageBox]::Show($txt, (T 'title'), 'OK', 'Information')
@@ -1259,7 +1301,16 @@ function Start-CellEdit($item, [int]$col) {
   $t = $item.Tag
   $b = $item.SubItems[$col].Bounds
   if ($col -eq 0) { $b = New-Object System.Drawing.Rectangle($b.X, $b.Y, $lv.Columns[0].Width, $b.Height) }
-  if ($col -eq 3 -or $col -eq 5) {
+  if ($col -eq 1) {
+    # manufacturer: pick from the names already used (or type a new one)
+    $c = New-Object System.Windows.Forms.ComboBox
+    $c.DropDownStyle = 'DropDown'
+    $names = @($script:Tables | ForEach-Object { $_.Manufacturer } | Where-Object { $_ -ne '' } | Sort-Object -Unique)
+    foreach ($n in $names) { [void]$c.Items.Add($n) }
+    $c.AutoCompleteMode = 'SuggestAppend'; $c.AutoCompleteSource = 'ListItems'
+    $c.Text = $t.Manufacturer
+    $c.Add_SelectionChangeCommitted({ $this.Text = [string]$this.SelectedItem; End-CellEdit $true })
+  } elseif ($col -eq 3 -or $col -eq 5) {
     $c = New-Object System.Windows.Forms.ComboBox
     $c.DropDownStyle = 'DropDownList'
     if ($col -eq 3) { foreach ($s in 0..5) { [void]$c.Items.Add([string]$s) }; $c.SelectedItem = [string]$t.Stars }
@@ -1280,7 +1331,9 @@ function Start-CellEdit($item, [int]$col) {
   $script:CellEditor = $c
   $lv.Controls.Add($c)
   $c.Focus()
-  if ($c -is [System.Windows.Forms.TextBox]) { $c.SelectAll() } else { $c.DroppedDown = $true }
+  if ($c -is [System.Windows.Forms.TextBox]) { $c.SelectAll() }
+  elseif ($c.DropDownStyle -eq 'DropDownList') { $c.DroppedDown = $true }
+  else { $c.SelectAll() }
 }
 
 function End-CellEdit([bool]$save) {
@@ -1288,7 +1341,7 @@ function End-CellEdit([bool]$save) {
   if ($null -eq $c) { return }
   $script:CellEditor = $null
   $item = $c.Tag.Item; $col = $c.Tag.Col; $t = $item.Tag
-  $val = if ($c -is [System.Windows.Forms.ComboBox]) { [string]$c.SelectedItem } else { $c.Text.Trim() }
+  $val = if ($c -is [System.Windows.Forms.ComboBox] -and $c.DropDownStyle -eq 'DropDownList') { [string]$c.SelectedItem } else { $c.Text.Trim() }
   $script:ListTables.Controls.Remove($c)
   $c.Dispose()
   $script:ListTables.Focus()
@@ -2029,6 +2082,12 @@ try {
     $script:ChkNoVariant.Location = New-Object System.Drawing.Point(1104, 38)
     $form.Controls.Add($script:ChkNoVariant)
     $script:ChkNoVariant.Add_CheckedChanged({ Update-TableList })
+    $script:ChkFound = New-Object System.Windows.Forms.CheckBox
+    $script:ChkFound.Text = T 'only_found'; $script:ChkFound.AutoSize = $true
+    $script:ChkFound.Location = New-Object System.Drawing.Point(1104, 600)   # below the picture
+    $script:ChkFound.Visible = $false
+    $form.Controls.Add($script:ChkFound)
+    $script:ChkFound.Add_CheckedChanged({ Update-TableList })
 
     $script:ListTables = New-Object System.Windows.Forms.ListView
     $lv = $script:ListTables
@@ -2088,8 +2147,19 @@ try {
       if ($script:ListTables.SelectedItems.Count -eq 0) { $_.Cancel = $true }
     })
     $lv.ContextMenuStrip = $script:VariantMenu
-    $lv.Add_SelectedIndexChanged({
+    # the picture follows the selection with a short delay: selecting many tables at once
+    # (Shift) would otherwise load a picture for every single one
+    $script:PicTimer = New-Object System.Windows.Forms.Timer
+    $script:PicTimer.Interval = 120
+    $script:PicTimer.Add_Tick({
+      $script:PicTimer.Stop()
       if ($script:ListTables.SelectedItems.Count -gt 0) { Show-Picture $script:ListTables.SelectedItems[0].Tag }
+    })
+    $lv.Add_SelectedIndexChanged({ $script:PicTimer.Stop(); $script:PicTimer.Start() })
+    $lv.Add_ColumnClick({
+      End-CellEdit $true
+      if ($_.Column -eq $script:SortCol) { $script:SortDesc = -not $script:SortDesc } else { $script:SortCol = $_.Column; $script:SortDesc = ($_.Column -in 2, 3) }
+      Update-TableList
     })
 
     # dark picture area like the launcher (2:3)

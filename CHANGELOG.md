@@ -1,5 +1,13 @@
 # Changelog
 
+## Version 29 (experiment, branch experiment-tischliste)
+
+- After "Search tables" the tables found (new or moved) are shown in green, listed in the message
+  (file -> title | manufacturer | year), and the list shows only them until "Only found by the search" is unticked.
+- Click a column header to sort the table list (again = other direction).
+- Manufacturer: pick list of the names already used (typing a new one still works).
+- Selecting many tables at once (Shift) no longer freezes the setup for minutes (picture follows with a short delay).
+
 ## Version 28 (experiment, branch experiment-tischliste)
 
 - **Table list editor in the setup** – for users without the maintenance workbook:

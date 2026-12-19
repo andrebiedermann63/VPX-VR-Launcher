@@ -1,5 +1,10 @@
 # Changelog
 
+## Version 34 (experiment, branch experiment-tischliste)
+
+- Similar tables: pairs marked as intended are green with a check mark.
+- Table list: entries whose `.vpx` is missing (orphans) are gray and struck through; new box "Only tables without .vpx file".
+
 ## Version 33 (experiment, branch experiment-tischliste)
 
 - Similar tables: the columns fill the window (the two titles share the width) and follow its size; pair count in normal size.

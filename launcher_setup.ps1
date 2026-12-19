@@ -138,6 +138,9 @@ $Texts = @{
     ts_shown       = 'The tables found are shown in green; the list shows only them until you untick "Only found by the search".'
     only_found     = 'Only found by the search ({0})'
     only_lacks     = 'Only tables with missing details (orange)'
+    only_orphans   = 'Only tables without .vpx file'
+    orphan_tip     = 'The .vpx file is not in the tables folder (any more). Right-click > "Remove from list only" removes the entry.'
+    dup_is_ok      = 'Marked as intended.'
     dup_btn        = 'Find similar tables ...'
     dup_tip        = 'Lists pairs of tables with a similar title - possible duplicates. Mark wanted pairs (variants) as intended.'
     dup_title      = 'Similar tables'
@@ -310,6 +313,9 @@ $Texts = @{
     ts_shown       = 'Die gefundenen Tische sind grün markiert; die Liste zeigt nur sie, bis du «Nur von der Suche gefunden» abwählst.'
     only_found     = 'Nur von der Suche gefunden ({0})'
     only_lacks     = 'Nur Tische mit fehlenden Angaben (orange)'
+    only_orphans   = 'Nur Tische ohne .vpx-Datei'
+    orphan_tip     = 'Die .vpx-Datei ist nicht (mehr) im Tische-Ordner. Rechtsklick > «Nur aus Liste entfernen» entfernt den Eintrag.'
+    dup_is_ok      = 'Als gewollt markiert.'
     dup_btn        = 'Ähnliche Tische suchen ...'
     dup_tip        = 'Listet Paare von Tischen mit ähnlichem Titel auf - mögliche Doppelte. Gewollte Paare (Varianten) als gewollt markieren.'
     dup_title      = 'Ähnliche Tische'
@@ -995,6 +1001,9 @@ function Update-TableList {
     if ($script:ChkNoVariant.Checked -and $t.Vpx -ne '') { continue }
     $lacks = ($t.Manufacturer -eq '' -or $t.Year -le 0 -or $t.Title -eq '')
     if ($script:ChkLacks.Checked -and -not $lacks) { continue }
+    # orphan: in tables.csv, but the .vpx is not in the tables folder (any more)
+    $orphan = ($tf -ne '' -and -not [System.IO.File]::Exists([System.IO.Path]::Combine($tf, $t.Filename)))
+    if ($script:ChkOrphans.Checked -and -not $orphan) { continue }
     $item = New-Object System.Windows.Forms.ListViewItem($t.Title)
     $item.UseItemStyleForSubItems = $false
     [void]$item.SubItems.Add($t.Manufacturer)
@@ -1016,6 +1025,11 @@ function Update-TableList {
     if ($t.Year -le 0) { $item.SubItems[2].BackColor = $lackColor }
     $item.ToolTipText = $t.Filename   # with the sub folder, if there is one
     if ($bat) { $item.ToolTipText += "`n" + (T 'start_file_tip') }
+    if ($orphan) {   # struck through and gray, the whole row
+      if ($null -eq $script:OrphanFont) { $script:OrphanFont = New-Object System.Drawing.Font($lv.Font, [System.Drawing.FontStyle]::Strikeout) }
+      foreach ($si in $item.SubItems) { $si.Font = $script:OrphanFont; $si.ForeColor = [System.Drawing.Color]::FromArgb(130, 130, 130); $si.BackColor = [System.Drawing.Color]::FromArgb(235, 235, 235) }
+      $item.ToolTipText += "`n" + (T 'orphan_tip')
+    }
     $item.Tag = $t
     [void]$lv.Items.Add($item)
     $count++
@@ -1623,13 +1637,13 @@ function Update-DupList {
       if ($chkMfg.Checked -and -not $p.SameMfg) { continue }
       $isOk = $script:DupOk.ContainsKey($p.Key)
       if ($isOk -and -not $chkOk.Checked) { continue }
-      $it = New-Object System.Windows.Forms.ListViewItem(([string]$p.Pct + ' %'))
+      $it = New-Object System.Windows.Forms.ListViewItem(([string]$p.Pct + ' %' + $(if ($isOk) { '  ' + [char]0x2714 } else { '' })))
       [void]$it.SubItems.Add($p.A.Title); [void]$it.SubItems.Add($p.B.Title)
       [void]$it.SubItems.Add($(if ($p.SameMfg) { $p.A.Manufacturer } else { $p.A.Manufacturer + ' / ' + $p.B.Manufacturer }))
       $ya = if ($p.A.Year -gt 0) { [string]$p.A.Year } else { '-' }; $yb = if ($p.B.Year -gt 0) { [string]$p.B.Year } else { '-' }
       [void]$it.SubItems.Add($(if ($ya -eq $yb) { $ya } else { $ya + ' / ' + $yb }))
       $it.ToolTipText = $p.A.Filename + "`n" + $p.B.Filename
-      if ($isOk) { $it.ForeColor = $GrayText }
+      if ($isOk) { $it.BackColor = [System.Drawing.Color]::FromArgb(205, 240, 205); $it.ToolTipText += "`n" + (T 'dup_is_ok') }   # marked as intended: green
       $it.Tag = $p
       [void]$lv.Items.Add($it); $n++
       if ($n -ge 2000) { break }
@@ -1644,7 +1658,7 @@ function Select-TablesInList($tables) {
   $lv = $script:ListTables
   $visible = @($lv.Items | Where-Object { $want.ContainsKey($_.Tag.Filename.ToLower()) })
   if ($visible.Count -lt $want.Count) {
-    foreach ($c in $script:ChkFound, $script:ChkLacks, $script:ChkMissing, $script:ChkNoVariant) { if ($null -ne $c) { $c.Checked = $false } }
+    foreach ($c in $script:ChkFound, $script:ChkLacks, $script:ChkMissing, $script:ChkNoVariant, $script:ChkOrphans) { if ($null -ne $c) { $c.Checked = $false } }
     $visible = @($lv.Items | Where-Object { $want.ContainsKey($_.Tag.Filename.ToLower()) })
   }
   $lv.SelectedItems.Clear()
@@ -2383,9 +2397,14 @@ try {
     $script:ChkNoVariant.Add_CheckedChanged({ Update-TableList })
     $script:ChkLacks = New-Object System.Windows.Forms.CheckBox
     $script:ChkLacks.Text = T 'only_lacks'; $script:ChkLacks.AutoSize = $true
-    $script:ChkLacks.Location = New-Object System.Drawing.Point(636, 38)
+    $script:ChkLacks.Location = New-Object System.Drawing.Point(560, 38)
     $tt.Controls.Add($script:ChkLacks)
     $script:ChkLacks.Add_CheckedChanged({ Update-TableList })
+    $script:ChkOrphans = New-Object System.Windows.Forms.CheckBox
+    $script:ChkOrphans.Text = T 'only_orphans'; $script:ChkOrphans.AutoSize = $true
+    $script:ChkOrphans.Location = New-Object System.Drawing.Point(860, 38)
+    $tt.Controls.Add($script:ChkOrphans)
+    $script:ChkOrphans.Add_CheckedChanged({ Update-TableList })
     $script:ChkFound = New-Object System.Windows.Forms.CheckBox
     $script:ChkFound.Text = T 'only_found'; $script:ChkFound.AutoSize = $true
     $script:ChkFound.Location = New-Object System.Drawing.Point(1078, 540)   # below the picture

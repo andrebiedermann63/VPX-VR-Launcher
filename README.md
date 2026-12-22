@@ -39,6 +39,7 @@ the game is over, you are back in the launcher.
 - **Three worlds** – chrome pinballs drifting through a Menger sponge, cabinets with golden wings circling around you (a tribute to the *Flying Toasters*), or a plain sky.
 - **Clean hand-off to VPX** – starts VPX straight into the table, keeps the focus on the game, closes helpers like B2S and PinUP afterwards and brings the launcher back with keyboard focus.
 - **Setup with preview** – `Setup.exe` sets paths, display and filters in one window, lists every table with its preview and finds missing pictures.
+- **Table list without a spreadsheet** – on the setup's *Tables* tab, *Search tables* finds every `.vpx` in your tables folder and builds `tables.csv`, *Fill in* takes title, manufacturer and year from the file names, and every cell can be edited with a double-click. It also marks missing details (orange) and entries whose `.vpx` is gone, finds similar tables (possible duplicates) and deletes tables into the recycle bin.
 - **Portable, English and German** – everything in one folder, settings in `launcher_settings.ini`. Languages are `.ini` files; another language is just another file.
 
 ## Three worlds
@@ -74,9 +75,10 @@ download them there and choose their folder in the setup (Display tab). Without 
 ## Installation
 
 1. **Download** the latest zip from [Releases](https://github.com/andrebiedermann63/VPX-VR-Launcher/releases) and unpack it to a fixed place, e.g. next to Visual Pinball – not under “Program Files”.
-2. **Create your table list:** copy `tables.example.csv` to `tables.csv` and fill in your tables (see below).
-3. **Run `Setup.exe`** (yellow gear icon): choose the VPX program, the tables folder and the preview pictures, and add filters as you like.
+2. **Run `Setup.exe`** (yellow gear icon): choose the VPX program, the tables folder and the preview pictures, and add filters as you like.
    `Setup.bat` does the same, if you prefer it.
+3. **Create your table list:** on the *Tables* tab click *Search tables* – it finds your tables and fills in title, manufacturer and year.
+   Check the orange cells and correct them with a double-click. (You can also write `tables.csv` yourself, see below.)
 4. **Start** – click “Start launcher” in the setup or run `VPX_VR_Launcher.exe`, put on the headset, done.
 
 When you update to a new version, copy the new files over the old ones but keep your own `launcher_settings.ini` (skip that file). `tables.csv` is not part of the download.

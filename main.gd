@@ -152,7 +152,14 @@ func _notification(what):
 # (renamed to launcher.old.log at 1 MB).
 var _launcher_log: FileAccess = null
 
+var _log_mutex := Mutex.new()
+
 func launcher_log(msg: String) -> void:
+	_log_mutex.lock()   # the stall watchdog writes from its own thread
+	_launcher_log_locked(msg)
+	_log_mutex.unlock()
+
+func _launcher_log_locked(msg: String) -> void:
 	if _launcher_log == null:
 		var path := get_base_dir().path_join("launcher.log")
 		if FileAccess.file_exists(path):
@@ -176,7 +183,70 @@ func launcher_log(msg: String) -> void:
 
 func quit_launcher(reason: String) -> void:
 	launcher_log("QUIT: " + reason)
+	stop_stall_watchdog()
 	get_tree().quit()
+
+# ---------------------------------------------------------------------------
+# Stall watchdog (diagnostics only, never acts): a small thread notices when no new frame
+# has started for more than 2 s - e.g. the picture in the headset freezes - and writes to
+# launcher.log how long it lasts and what the launcher did last ("frame done" = it was
+# waiting inside the engine, i.e. for rendering / the OpenXR runtime). It never ends or
+# restarts anything.
+# ---------------------------------------------------------------------------
+const STALL_MS := 2000
+var _wd_thread: Thread
+var _wd_mutex := Mutex.new()
+var _wd_last_frame := 0
+var _wd_activity := "start"
+var _wd_run := true
+
+func wd_activity(what: String) -> void:
+	_wd_mutex.lock()
+	_wd_activity = what
+	if what == "frame start":
+		_wd_last_frame = Time.get_ticks_msec()
+	_wd_mutex.unlock()
+
+func start_stall_watchdog() -> void:
+	_wd_thread = Thread.new()
+	_wd_thread.start(_stall_watchdog_loop)
+
+func stop_stall_watchdog() -> void:
+	_wd_mutex.lock()
+	_wd_run = false
+	_wd_mutex.unlock()
+	if _wd_thread and _wd_thread.is_started():
+		_wd_thread.wait_to_finish()
+		_wd_thread = null
+
+func _stall_watchdog_loop() -> void:
+	var stalled := false
+	var reported_s := 0
+	var stall_activity := ""
+	while true:
+		OS.delay_msec(250)
+		_wd_mutex.lock()
+		var run := _wd_run
+		var last := _wd_last_frame
+		var act := _wd_activity
+		_wd_mutex.unlock()
+		if not run:
+			return
+		if last == 0:
+			continue   # no frame yet (still starting)
+		var gap := Time.get_ticks_msec() - last
+		if gap > STALL_MS:
+			if not stalled:
+				stalled = true
+				reported_s = 2
+				stall_activity = act
+				launcher_log("STALL: no new frame for %.1f s - last activity: %s" % [gap / 1000.0, act])
+			elif gap >= reported_s * 2000 and reported_s < 120:
+				reported_s = int(gap / 1000.0)
+				launcher_log("STALL: still no new frame after %d s - last activity: %s" % [reported_s, act])
+		elif stalled:
+			stalled = false
+			launcher_log("STALL ended: frames again (last activity during the stall: %s)" % stall_activity)
 
 # ---------------------------------------------------------------------------
 # Focus diagnostics: writes focus_debug.log next to the launcher.
@@ -219,6 +289,7 @@ const ESC_IGNORE_MS := 2500   # ESC presses this soon after the start are ignore
 func _ready():
 	get_tree().set_auto_accept_quit(false)
 	launcher_log("---- launcher start, args: " + " ".join(OS.get_cmdline_args()))
+	start_stall_watchdog()
 
 	# 1. Load settings, language & data
 	load_ini()
@@ -1558,6 +1629,7 @@ func update_display():
 	update_preview()
 
 func _unhandled_input(event: InputEvent):
+	wd_activity("input")
 	if event is InputEventKey and event.pressed and focus_keys_logged < 5:
 		focus_keys_logged += 1
 		focus_log("key received: " + OS.get_keycode_string(event.keycode))
@@ -1878,13 +1950,18 @@ func launch_table():
 		quit_launcher("table started with its start file: %s" % start_file)
 
 func _process(delta):
+	wd_activity("frame start")
 	if info_time > 0.0:
 		info_time -= delta
 		if info_time <= 0.0 and info_overlay:
 			info_overlay.visible = false
+	wd_activity("focus check")
 	watch_focus(delta)
+	wd_activity("preview video")
 	process_video(delta)
+	wd_activity("keys")
 	process_key_repeat(delta)
+	wd_activity("frame logic")
 
 	# ESC timer
 	if is_holding_esc:
@@ -1899,3 +1976,4 @@ func _process(delta):
 	else:
 		if esc_exit_overlay and esc_exit_overlay.visible:
 			esc_exit_overlay.visible = false
+	wd_activity("frame done")

@@ -560,9 +560,23 @@ if ($ok) { Log "Launcher has the focus (after $attempt attempts)" } else { Log "
 # If the launcher ends by itself within its first 60 seconds, note when and with which exit
 # code (0 = it quit normally, see launcher.log for the reason; large numbers like
 # 0xC0000005 = crash). Nothing is restarted or closed here.
+# Also note when Windows reports the launcher as "not responding" (frozen picture in the
+# headset) and when it responds again - only logged.
 $watchEnd = $launcherStart.AddSeconds(60)
+$hungSince = $null
 while ((Get-Date) -lt $watchEnd) {
     $app.Refresh()
+    if (-not $app.HasExited) {
+        $resp = $true
+        try { $resp = $app.Responding } catch { }
+        if (-not $resp -and $null -eq $hungSince) {
+            $hungSince = Get-Date
+            Log ("Launcher NOT RESPONDING (Windows) since {0:N1} s after its start" -f ($hungSince - $launcherStart).TotalSeconds)
+        } elseif ($resp -and $null -ne $hungSince) {
+            Log ("Launcher responds again after {0:N1} s" -f ((Get-Date) - $hungSince).TotalSeconds)
+            $hungSince = $null
+        }
+    }
     if ($app.HasExited) {
         $code = $app.ExitCode
         $hex = if ($null -ne $code) { "0x{0:X8}" -f ([int64]$code -band 0xFFFFFFFF) } else { "unknown" }
@@ -571,4 +585,7 @@ while ((Get-Date) -lt $watchEnd) {
     }
     Start-Sleep -Milliseconds 500
 }
-if (-not $app.HasExited) { Log "Launcher still running after 60 s - OK" }
+if (-not $app.HasExited) {
+    if ($null -ne $hungSince) { Log ("Launcher still NOT RESPONDING after 60 s (since {0:N1} s)" -f ((Get-Date) - $hungSince).TotalSeconds) }
+    else { Log "Launcher still running after 60 s - OK" }
+}

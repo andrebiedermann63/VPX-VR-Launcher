@@ -1,5 +1,12 @@
 # Changelog
 
+## Version 35
+
+- **Diagnostics for a frozen launcher** (only logged, nothing is ended or restarted):
+  - The launcher notices when no new frame starts for more than 2 s (frozen picture in the headset) and writes to
+    `launcher.log` how long it lasts and what it did last ("STALL: ..." / "STALL ended").
+  - `relaunch.ps1` notes during the first minute when Windows reports the launcher as "not responding" and when it responds again.
+
 ## Version 34 (experiment, branch experiment-tischliste)
 
 - Similar tables: pairs marked as intended are green with a check mark.

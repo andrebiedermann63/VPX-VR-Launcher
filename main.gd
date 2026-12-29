@@ -290,6 +290,11 @@ func _ready():
 	get_tree().set_auto_accept_quit(false)
 	launcher_log("---- launcher start, args: " + " ".join(OS.get_cmdline_args()))
 	start_stall_watchdog()
+	# Finer markers for the stall watchdog: when Godot starts and finishes drawing the frame.
+	# A stall with "drawn" = waiting between frames (OpenXR runtime / headset),
+	# "drawing" = stuck in rendering (GPU / driver).
+	RenderingServer.frame_pre_draw.connect(wd_activity.bind("drawing the frame (GPU / driver)"))
+	RenderingServer.frame_post_draw.connect(wd_activity.bind("frame drawn, waiting for the next one (OpenXR runtime / headset)"))
 
 	# 1. Load settings, language & data
 	load_ini()

@@ -125,6 +125,7 @@ func _process(_delta: float) -> void:
 	if _tasks.is_empty():
 		return
 
+	_activity("previews: checking loaded images")
 	var done: Array[String] = []
 	for path in _tasks.keys():
 		if WorkerThreadPool.is_task_completed(_tasks[path]):
@@ -142,8 +143,18 @@ func _process(_delta: float) -> void:
 			_failed[path] = true
 			push_warning("Preview image could not be loaded: " + path)
 		else:
+			_activity("previews: creating texture " + path.get_file())
 			_store(path, ImageTexture.create_from_image(img))
+		_activity("previews: showing " + path.get_file())
 		texture_ready.emit(path)
+	_activity("previews: done")
+
+
+# Tells the stall watchdog in main.gd what is happening (diagnostics only).
+func _activity(what: String) -> void:
+	var p := get_parent()
+	if p and p.has_method("wd_activity"):
+		p.wd_activity(what)
 
 
 func _store(path: String, tex: Texture2D) -> void:

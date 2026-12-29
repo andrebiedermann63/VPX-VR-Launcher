@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 36
+
+- Diagnostics for a frozen launcher, finer: the STALL entries in `launcher.log` now also say whether the launcher
+  was loading a preview image, drawing the frame (GPU / driver) or waiting for the next frame (OpenXR runtime / headset).
+  Still only logged, nothing is ended or restarted.
+
 ## Version 35
 
 - **Diagnostics for a frozen launcher** (only logged, nothing is ended or restarted):

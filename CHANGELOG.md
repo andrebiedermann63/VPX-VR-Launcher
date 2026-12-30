@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 38
+
+- README and `release/README.txt`: link to the new YouTube video.
+
 ## Version 37
 
 - Desktop window: the mirrored headset picture now fills the whole window, also when it is resized or maximized

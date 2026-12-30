@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=_CGV8Xbxxxk"><img src="https://img.youtube.com/vi/_CGV8Xbxxxk/maxresdefault.jpg" width="720" alt="VPX VR Launcher on YouTube"></a><br>
+  <a href="https://www.youtube.com/watch?v=sTpPprFwecI"><img src="https://img.youtube.com/vi/sTpPprFwecI/maxresdefault.jpg" width="720" alt="VPX VR Launcher on YouTube"></a><br>
   <sub>▶ Watch the video on YouTube</sub>
 </p>
 

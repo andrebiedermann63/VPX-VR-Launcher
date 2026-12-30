@@ -16,7 +16,7 @@ Windows SmartScreen: on the first start Windows may say "Windows protected your 
 programs are new and not signed. Click "More info" -> "Run anyway".
 
 Flying Cabinets textures: https://vpuniverse.com/files/file/20108-vpx-launcher-64bit/
-Video: https://www.youtube.com/watch?v=_CGV8Xbxxxk
+Video: https://www.youtube.com/watch?v=sTpPprFwecI
 
 Troubleshooting: launcher.log, relaunch_history.log and the Godot logs in
 %APPDATA%\Godot\app_userdata\VPX_VR_Launcher\logs show what happened.

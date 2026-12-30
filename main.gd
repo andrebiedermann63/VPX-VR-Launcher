@@ -26,6 +26,7 @@ var image_folder_path: String = ""   # empty = table folder
 var preview_side: int = 1            # 1 = right, -1 = left, 0 = off
 var preview_angle_deg: float = 25.0  # how far the preview panel is turned towards the player
 var preview_scale: float = 1.0       # 1.0 = normal, 1.5 = 150 %; the inner edge (next to the list) stays in place
+var window_size_setting: String = ""   # window_size in the INI: empty = Godot default, "max" or e.g. 2560x1440
 var world_style: String = "sponge"   # sponge = Menger sponge, cabinets = flying cabinets, plain = simple sky
 var cabinet_textures_path: String = ""   # folder with the cabinet textures for world=cabinets
 var cabinet_count: int = 20
@@ -181,6 +182,32 @@ func _launcher_log_locked(msg: String) -> void:
 	_launcher_log.flush()
 
 
+# ---------------------------------------------------------------------------
+# Desktop window (the mirror of the headset picture, e.g. for video recordings).
+# The picture always fills the window, also when it is resized by hand. Its start size
+# comes from window_size in launcher_settings.ini: "max" = maximized, "2560x1440" = that size
+# in pixels, empty = Godot's default size.
+# ---------------------------------------------------------------------------
+func setup_desktop_window() -> void:
+	var w := get_window()
+	# Without stretching, the main viewport follows the window size, so the mirrored
+	# headset picture is drawn at the full window size instead of the original 1152x648.
+	w.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	var screen := DisplayServer.window_get_current_screen()
+	var area := DisplayServer.screen_get_usable_rect(screen)
+	if window_size_setting in ["max", "maximized", "maximiert"]:
+		w.mode = Window.MODE_MAXIMIZED
+	elif "x" in window_size_setting:
+		var parts := window_size_setting.split("x")
+		var want := Vector2i(int(parts[0]), int(parts[1]))
+		if want.x >= 320 and want.y >= 200:
+			want = want.min(area.size)
+			w.size = want
+			w.position = area.position + (area.size - want) / 2
+	launcher_log("desktop window: setting '%s', size %s" % [window_size_setting, str(w.size)])
+	w.size_changed.connect(func(): launcher_log("desktop window resized: window %s, picture %s" % [str(w.size), str(get_viewport().get_visible_rect().size)]))
+
+
 func quit_launcher(reason: String) -> void:
 	launcher_log("QUIT: " + reason)
 	stop_stall_watchdog()
@@ -304,6 +331,8 @@ func _ready():
 	read_package_version()
 	launcher_log("version " + version_text() + ", " + str(all_tables.size()) + " tables, world " + world_style)
 	init_preview_loader()
+
+	setup_desktop_window()
 
 	# 2. Keep the window on top
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, true)
@@ -1122,6 +1151,8 @@ func load_ini():
 				preview_scale = clampf(ps, 0.5, 2.0) if ps > 0.0 else 1.0
 			"world":
 				world_style = val.to_lower()
+			"window_size", "fenster_groesse":
+				window_size_setting = val.to_lower().replace(" ", "")
 			"cabinet_textures":
 				cabinet_textures_path = val
 			"cabinet_count":

@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 37
+
+- Desktop window: the mirrored headset picture now fills the whole window, also when it is resized or maximized
+  (before it stayed at 1152x648 in the top left corner). New setting `window_size` in `launcher_settings.ini`:
+  `max` = start maximized, e.g. `2560x1440` = start with that size, empty = as before. Useful for video recordings.
+
 ## Version 36
 
 - Diagnostics for a frozen launcher, finer: the STALL entries in `launcher.log` now also say whether the launcher

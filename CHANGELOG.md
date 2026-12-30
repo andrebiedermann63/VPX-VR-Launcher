@@ -1,5 +1,10 @@
 # Changelog
 
+## Version 39
+
+- The desktop window change of version 37 is taken back (it did not help: Godot copies the headset picture into the
+  window at its start size), including the `window_size` setting.
+
 ## Version 38
 
 - README and `release/README.txt`: link to the new YouTube video.
